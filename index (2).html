@@ -1,0 +1,2425 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>くしろバス 乗換案内（全12路線・詳細ダイヤ完全収録版）</title>
+  <style>
+    :root {
+      --primary: #0B4F8A;
+      --primary-dark: #083B69;
+      --primary-light: #EBF4FC;
+      --teal: #00897B;
+      --teal-dark: #00695C;
+      --teal-light: #E0F2F1;
+      --amber-bg: #FFFBEB;
+      --amber-border: #F59E0B;
+      --amber-text: #92400E;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --border: #CBD5E1;
+      --text: #0F172A;
+      --muted: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+      font-size: 18px;
+      line-height: 1.25;
+      background-color: var(--bg);
+      color: var(--text);
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .hidden { display: none !important; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* ヘッダー（極小余白・大フォント） */
+    header {
+      background: var(--primary);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+    }
+    .header-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 2px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .header-title {
+      font-size: 20px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-clock {
+      font-size: 18px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.18);
+      padding: 1px 4px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* メインコンテナ */
+    main {
+      flex: 1;
+      max-width: 480px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 3px 3px calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .tab-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* カード（内側余白を極小2pxに） */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* 出発・到着入力行 */
+    .io-wrap {
+      display: flex;
+      align-items: stretch;
+      gap: 2px;
+    }
+    .io-fields {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .input-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .input-box {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 3px;
+      min-height: 44px;
+    }
+    .input-box:focus-within {
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .badge-dep, .badge-arr {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-right: 3px;
+    }
+    .badge-dep { background: var(--primary); }
+    .badge-arr { background: var(--teal); }
+
+    .text-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      outline: none;
+      padding: 1px 0;
+    }
+    .text-input::placeholder {
+      color: #94A3B8;
+      font-weight: 500;
+      font-size: 17px;
+    }
+
+    .btn-clear {
+      font-size: 18px;
+      font-weight: 700;
+      color: #64748B;
+      padding: 2px 4px;
+      flex-shrink: 0;
+    }
+
+    .btn-star {
+      min-width: 40px;
+      min-height: 44px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: #94A3B8;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 1px;
+    }
+    .btn-star.active {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: #D97706;
+    }
+
+    .btn-swap {
+      width: 38px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 1px;
+    }
+
+    /* サジェスト */
+    .suggest-box {
+      position: absolute;
+      left: 0;
+      right: 42px;
+      top: 100%;
+      margin-top: 2px;
+      background: #fff;
+      border: 1px solid var(--primary);
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 40;
+    }
+    .suggest-box.full { right: 0; }
+    .suggest-item {
+      width: 100%;
+      text-align: left;
+      padding: 4px 6px;
+      min-height: 42px;
+      border-bottom: 1px solid #E2E8F0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .suggest-item:last-child { border-bottom: none; }
+    .suggest-item:active { background: var(--primary-light); }
+    .suggest-reading {
+      font-size: 13px;
+      color: #64748B;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    /* 時刻指定行（-10分 / 現在 / +10分） */
+    .time-row {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 2px;
+    }
+    .time-input-wrap {
+      flex: 1.2;
+      min-width: 0;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 2px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+    .time-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      outline: none;
+      padding: 0;
+    }
+    .btn-time-step {
+      flex: 0.75;
+      min-width: 0;
+      min-height: 44px;
+      padding: 1px 2px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #F1F5F9;
+      color: var(--text);
+      font-size: 17px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .btn-time-step.now {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: #93C5FD;
+    }
+
+    /* 検索条件1行エリア：「出発／到着」ボックス ＋ 「平日／土休日／□学休日」ボックス */
+    .cond-row {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: 3px;
+      width: 100%;
+    }
+    .cond-box {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 7px;
+      min-width: 0;
+    }
+    /* 左ボックス：出発・到着（幅を広く配分・ブルー系） */
+    .cond-box-mode {
+      flex: 1.45;
+      background: #EFF6FF;
+      border: 1px solid #93C5FD;
+    }
+    /* 右ボックス：平日・土休日・学休日（コンパクト・グリーン系） */
+    .cond-box-day {
+      flex: 1;
+      background: #ECFDF5;
+      border: 1px solid #6EE7B7;
+    }
+
+    .mode-btn {
+      flex: 1;
+      min-width: 0;
+      min-height: 42px;
+      padding: 1px 2px;
+      border-radius: 5px;
+      background: transparent;
+      color: #1E40AF;
+      font-size: 19px;
+      font-weight: 700;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mode-btn.active {
+      background: #1D4ED8;
+      color: #FFFFFF;
+      box-shadow: 0 1px 2px rgba(29, 78, 216, 0.3);
+    }
+
+    /* 平日・土休日（横幅を約50%に縮小したコンパクトボタン） */
+    .day-btn-compact {
+      flex: 0 0 auto;
+      min-width: 0;
+      min-height: 42px;
+      padding: 1px 4px;
+      border-radius: 5px;
+      background: transparent;
+      color: #065F46;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .day-btn-compact.day-weekday.active {
+      background: #059669;
+      color: #FFFFFF;
+    }
+    .day-btn-compact.day-holiday.active {
+      background: #DC2626;
+      color: #FFFFFF;
+    }
+
+    /* □学休日トグル */
+    .school-toggle {
+      flex: 1;
+      min-width: 0;
+      min-height: 42px;
+      padding: 1px 2px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #065F46;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .school-toggle.checked {
+      background: #FEF3C7;
+      border-color: #D97706;
+      color: #D97706;
+    }
+    .school-toggle input {
+      width: 14px;
+      height: 14px;
+      accent-color: #D97706;
+      flex-shrink: 0;
+      margin: 0;
+    }
+
+    /* 平日・土日祝行（時刻表・路線全表タブ用） */
+    .day-row {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 2px;
+    }
+    .day-btn {
+      flex: 1;
+      min-height: 40px;
+      padding: 1px 2px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #F1F5F9;
+      color: var(--muted);
+      font-size: 19px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .day-btn.active {
+      background: var(--teal);
+      color: #fff;
+      border-color: var(--teal);
+    }
+
+    /* 検索実行ボタン */
+    .btn-primary {
+      width: 100%;
+      min-height: 48px;
+      padding: 2px 4px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 21px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .btn-primary:active { background: var(--primary-dark); }
+
+    /* お気に入りバー */
+    .fav-bar-scroll {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 3px;
+      overflow-x: auto;
+      padding: 1px 0;
+    }
+    .fav-chip {
+      padding: 2px 6px;
+      min-height: 38px;
+      border-radius: 6px;
+      border: 1px solid #FCD34D;
+      background: var(--amber-bg);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .fav-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .mini-action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+      border-top: 1px solid #E2E8F0;
+      padding-top: 2px;
+    }
+    .mini-btn {
+      padding: 2px 6px;
+      min-height: 36px;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* 検索結果カード */
+    .res-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+    }
+    .res-shift-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+    }
+    .btn-shift {
+      min-height: 40px;
+      padding: 1px 2px;
+      border-radius: 6px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid #BFDBFE;
+      font-size: 18px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .res-time-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #E2E8F0;
+      padding-bottom: 2px;
+      gap: 4px;
+    }
+    .res-big-time {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+    .res-meta-badges {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .pill {
+      padding: 1px 4px;
+      border-radius: 5px;
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill-gray { background: #E2E8F0; color: var(--text); }
+    .pill-direct { background: #D1FAE5; color: #065F46; }
+    .pill-transfer { background: #DBEAFE; color: var(--primary); }
+    .pill-warn { background: #FEF3C7; color: #92400E; font-size: 14px; }
+
+    .leg-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 2px 0;
+    }
+    .route-code {
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+      min-width: 38px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .leg-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .leg-title {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px;
+    }
+    .leg-times {
+      font-size: 19px;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+    .acc-btn {
+      margin-top: 2px;
+      padding: 2px 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .acc-list {
+      margin-top: 2px;
+      padding-left: 6px;
+      border-left: 3px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .acc-row {
+      display: flex;
+      gap: 6px;
+      font-size: 17px;
+    }
+    .transfer-bar {
+      background: var(--teal-light);
+      border: 1px solid var(--teal);
+      color: var(--teal-dark);
+      border-radius: 6px;
+      padding: 2px 5px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* 時刻表タブ */
+    .next-bus-card {
+      background: var(--primary);
+      color: #fff;
+      border-radius: 8px;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .next-bus-time {
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.1;
+      text-align: right;
+    }
+    .tt-hour-row {
+      display: flex;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .tt-hour-row:last-child { border-bottom: none; }
+    .tt-hour-label {
+      width: 36px;
+      flex-shrink: 0;
+      background: #F1F5F9;
+      color: var(--primary);
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid #E2E8F0;
+      padding: 2px 0;
+    }
+    .tt-hour-cells {
+      flex: 1;
+      padding: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+    }
+    .tt-cell {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 4px;
+      min-width: 62px;
+      text-align: center;
+      background: #fff;
+    }
+    .tt-cell.past { opacity: 0.45; background: #F8FAFC; }
+    .tt-min {
+      font-size: 21px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .tt-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .tt-sub {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 66px;
+    }
+
+    /* 路線マトリクス */
+    .select-route {
+      width: 100%;
+      min-height: 44px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 4px;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .matrix-wrap {
+      overflow-x: auto;
+      max-height: 62vh;
+    }
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 17px;
+    }
+    .matrix-table th, .matrix-table td {
+      padding: 2px 4px;
+      border-bottom: 1px solid #E2E8F0;
+      border-left: 1px solid #E2E8F0;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .matrix-table th:first-child, .matrix-table td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background: #fff;
+      text-align: left;
+      font-weight: 700;
+      border-left: none;
+      box-shadow: 2px 0 3px rgba(0,0,0,0.08);
+    }
+    .matrix-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background: #E2E8F0;
+      font-weight: 700;
+    }
+    .matrix-table thead th:first-child {
+      z-index: 20;
+      background: #CBD5E1;
+    }
+
+    /* お気に入り管理行 */
+    .manage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      padding: 2px 4px;
+    }
+
+    /* トースト */
+    #toast {
+      position: fixed;
+      bottom: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      background: #0F172A;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+    }
+
+    /* ボトムナビ（極小余白・大フォント） */
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 2px solid var(--border);
+      z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .nav-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      height: 56px;
+    }
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #64748B;
+      padding: 1px;
+      white-space: nowrap;
+    }
+    .nav-btn.active {
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ヘッダー -->
+  <header>
+    <div class="header-inner">
+      <div class="header-title">くしろバス 乗換案内</div>
+      <div class="header-clock" id="clockText">--:--</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== TAB 1: 乗換検索 ==================== -->
+    <section id="tab-search" class="tab-panel">
+      <div class="card">
+        <!-- 出発・到着入力 + 入替 + ★ -->
+        <div class="io-wrap">
+          <div class="io-fields">
+            <div class="input-row">
+              <div class="input-box">
+                <span class="badge-dep">発</span>
+                <input id="inputFrom" class="text-input" type="text" autocomplete="off" placeholder="出発バス停">
+                <button id="clearFrom" type="button" class="btn-clear hidden" aria-label="クリア">✕</button>
+              </div>
+              <button id="favFromBtn" type="button" class="btn-star" title="お気に入り">☆</button>
+              <div id="suggestFrom" class="suggest-box hidden"></div>
+            </div>
+
+            <div class="input-row">
+              <div class="input-box">
+                <span class="badge-arr">着</span>
+                <input id="inputTo" class="text-input" type="text" autocomplete="off" placeholder="到着バス停">
+                <button id="clearTo" type="button" class="btn-clear hidden" aria-label="クリア">✕</button>
+              </div>
+              <button id="favToBtn" type="button" class="btn-star" title="お気に入り">☆</button>
+              <div id="suggestTo" class="suggest-box hidden"></div>
+            </div>
+          </div>
+
+          <button id="btnSwap" type="button" class="btn-swap" title="入替">⇅</button>
+        </div>
+
+        <!-- 時刻指定 + -10分 / 現在 / +10分 -->
+        <div class="time-row">
+          <div class="time-input-wrap">
+            <input id="inputTime" type="time" class="time-input">
+          </div>
+          <button id="btnMinus10" type="button" class="btn-time-step">-10分</button>
+          <button id="btnNowTime" type="button" class="btn-time-step now">現在</button>
+          <button id="btnPlus10" type="button" class="btn-time-step">+10分</button>
+        </div>
+
+        <!-- 検索条件1行エリア：「出発／到着」ボックス ＋ 「平日／土休日／□学休日」ボックス -->
+        <div class="cond-row">
+          <div class="cond-box cond-box-mode">
+            <button id="modeDep" type="button" class="mode-btn active">出発</button>
+            <button id="modeArr" type="button" class="mode-btn">到着</button>
+          </div>
+          <div class="cond-box cond-box-day">
+            <button id="dayWeekday" type="button" class="day-btn-compact day-weekday active">平日</button>
+            <button id="dayHoliday" type="button" class="day-btn-compact day-holiday">土休日</button>
+            <label id="schoolToggleLabel" class="school-toggle">
+              <input id="toggleSchoolHoliday" type="checkbox">
+              <span>学休日</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 検索ボタン -->
+        <button id="btnSearch" type="button" class="btn-primary">ルートを検索</button>
+      </div>
+
+      <!-- お気に入りバス停バー -->
+      <div class="card">
+        <div id="searchFavBar" class="fav-bar-scroll no-scrollbar"></div>
+        <div id="favMiniAction" class="mini-action-bar hidden">
+          <span id="favMiniLabel" class="truncate" style="font-size:17px;font-weight:700;color:var(--primary);flex:1;"></span>
+          <div style="display:flex;gap:2px;flex-shrink:0;">
+            <button id="miniSetFrom" type="button" class="mini-btn" style="background:var(--primary);color:#fff;">出発</button>
+            <button id="miniSetTo" type="button" class="mini-btn" style="background:var(--teal);color:#fff;">到着</button>
+            <button id="miniViewStop" type="button" class="mini-btn" style="background:#E2E8F0;color:var(--text);">時刻表</button>
+            <button id="miniClose" type="button" class="mini-btn" style="color:#64748B;">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 検索結果エリア -->
+      <div id="searchResultsContainer" style="display:flex;flex-direction:column;gap:4px;">
+        <div class="card" style="text-align:center;padding:6px 4px;">
+          <div style="font-size:19px;font-weight:700;color:var(--primary);">全12路線・詳細ダイヤ対応</div>
+          <div style="font-size:16px;color:var(--muted);">出発・到着バス停を選んで検索してください</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 時刻表 ==================== -->
+    <section id="tab-stop" class="tab-panel hidden">
+      <div class="card">
+        <div id="stopFavChips" class="fav-bar-scroll no-scrollbar"></div>
+        <div class="input-row">
+          <div class="input-box">
+            <input id="inputStopSearch" class="text-input" type="text" autocomplete="off" placeholder="バス停を検索">
+            <button id="clearStopSearch" type="button" class="btn-clear hidden">✕</button>
+          </div>
+          <button id="btnFavStop" type="button" class="btn-star">☆</button>
+          <div id="suggestStop" class="suggest-box hidden"></div>
+        </div>
+        <div class="day-row">
+          <button id="stopDayWeekday" type="button" class="day-btn active">平日</button>
+          <button id="stopDayHoliday" type="button" class="day-btn">土日祝</button>
+        </div>
+      </div>
+      <div id="stopTimetableContent" style="display:flex;flex-direction:column;gap:4px;"></div>
+    </section>
+
+    <!-- ==================== TAB 3: 路線・全表 ==================== -->
+    <section id="tab-routes" class="tab-panel hidden">
+      <div class="card">
+        <select id="matrixRouteSelect" class="select-route"></select>
+        <div id="matrixDirToggle" class="day-row"></div>
+        <div class="day-row">
+          <button id="matrixDayWeekday" type="button" class="day-btn active">平日</button>
+          <button id="matrixDayHoliday" type="button" class="day-btn">土日祝</button>
+        </div>
+        <div id="matrixViaFilter" class="fav-bar-scroll no-scrollbar hidden"></div>
+      </div>
+
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div style="padding:3px 5px;background:var(--primary-light);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:4px;min-width:0;">
+            <span id="matrixRouteBadge" class="route-code"></span>
+            <span id="matrixRouteTitle" class="truncate" style="font-size:18px;font-weight:700;"></span>
+          </div>
+          <span id="matrixTripCount" style="font-size:17px;font-weight:700;color:var(--primary);flex-shrink:0;"></span>
+        </div>
+        <div class="matrix-wrap">
+          <table id="matrixTable" class="matrix-table"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: お気に入り ==================== -->
+    <section id="tab-info" class="tab-panel hidden">
+      <div class="card">
+        <div style="font-size:19px;font-weight:700;">★ お気に入りバス停</div>
+        <div class="input-row">
+          <div class="input-box">
+            <input id="inputAddFavStop" class="text-input" type="text" autocomplete="off" placeholder="バス停を追加検索...">
+          </div>
+          <div id="suggestAddFavStop" class="suggest-box full hidden"></div>
+        </div>
+        <div id="favStopsManageList" style="display:flex;flex-direction:column;gap:3px;"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:19px;font-weight:700;">● お気に入りルート</div>
+        <div id="favRoutesList" style="display:flex;flex-direction:column;gap:3px;"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:19px;font-weight:700;">検索履歴</span>
+          <button id="btnClearHistory" type="button" style="font-size:16px;font-weight:700;color:#DC2626;padding:2px 4px;">クリア</button>
+        </div>
+        <div id="historyList" style="display:flex;flex-direction:column;gap:3px;"></div>
+      </div>
+
+      <div class="card" style="font-size:16px;color:var(--muted);">
+        <div style="font-size:18px;font-weight:700;color:var(--primary);">令和7年10月1日改正 運行案内</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;background:var(--primary-light);padding:3px 5px;border-radius:6px;">
+          <span style="font-weight:700;color:var(--primary);">くしろバス：0154-36-8181</span>
+          <a href="tel:0154368181" style="background:var(--primary);color:#fff;padding:2px 8px;border-radius:6px;text-decoration:none;font-weight:700;">電話</a>
+        </div>
+        <div>※道路状況等により遅れる場合があります。▲は学休時運休便です。</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="hidden"></div>
+
+  <!-- 下部固定ナビゲーション -->
+  <nav>
+    <div class="nav-inner">
+      <button data-tab="search" class="nav-btn active">乗換検索</button>
+      <button data-tab="stop" class="nav-btn">時刻表</button>
+      <button data-tab="routes" class="nav-btn">路線・全表</button>
+      <button data-tab="info" class="nav-btn">お気に入り</button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // 1. 全12路線メタデータ & 詳細ダイヤデータ（令和7年10月1日改正）
+    // =========================================================================
+    const ROUTES_META = [
+      { id: '2',   code: '2',   name: '若草団地線', color: '#0284C7' },
+      { id: '3',   code: '3',   name: '武佐線', color: '#0D9488' },
+      { id: '12',  code: '12',  name: '文苑公住線', color: '#0B4F8A' },
+      { id: '16',  code: '16',  name: '白樺春採ショッピングセンター線', color: '#00897B' },
+      { id: '17',  code: '17',  name: '白樺線（湖陵高校経由）', color: '#0891B2' },
+      { id: '35',  code: '35',  name: '遠矢線', color: '#4F46E5' },
+      { id: '55',  code: '55',  name: '南北線', color: '#2563EB' },
+      { id: '63',  code: '63',  name: '美原線（芦野）', color: '#7C3AED' },
+      { id: '65',  code: '65',  name: '美原線', color: '#059669' },
+      { id: '77',  code: '77',  name: 'イオン昭和線', color: '#DB2777' },
+      { id: '102', code: '102', name: 'イオン美原線', color: '#9333EA' },
+      { id: '108', code: '108', name: 'イオン遠矢線', color: '#D97706' }
+    ];
+    const ROUTE_MAP = Object.fromEntries(ROUTES_META.map(r => [r.id, r]));
+
+    const R12_AFTER_STATION_STOPS = [
+      '釧路駅前','北陸銀行','十字街7丁目','十字街','三慈会病院','富士見3丁目','住吉郵便局',
+      '幣舞中学校','市立病院','鶴ヶ岱2丁目','工業高校','湖陵高校','福祉所(緑ヶ岡)',
+      '緑ヶ岡4丁目','清明小学校通','緑ヶ岡2丁目','緑ヶ岡通','益浦'
+    ];
+    const R12_AFTER_STATION_ADD = [0,0,1,3,5,6,7,8,9,10,11,12,13,13,14,15,16,25];
+
+    const R12_DOWN_A_STOPS = [
+      '孝仁会記念病院','美原3丁目','コアかがやき','美原入口','釧路公立大学前','文苑1号通','文苑3丁目',
+      '文苑2丁目','くしろバス本社','愛国西2丁目','愛国変電所前','東川町15番地','市民文化会館',
+      '新橋大通6丁目','新川橋','若竹町19番地','東北海道病院','北中','新富士入口','釧路中央郵便局',
+      ...R12_AFTER_STATION_STOPS
+    ];
+    const R12_DOWN_A_OFFSETS = [
+      0,0,1,1,2,3,3, 4,5,6,6,7,8,
+      9,10,11,12,13,14,15,
+      ...R12_AFTER_STATION_ADD.map(x => 25 + x)
+    ];
+    const R12_DOWN_A_STATION_IDX = 20;
+
+    const R12_DOWN_B_STOPS = [
+      '孝仁会記念病院','美原3丁目','コアかがやき','美原入口','釧路公立大学前','文苑1号通','文苑3丁目',
+      '文苑2丁目','くしろバス本社','愛国西2丁目','愛国変電所前','東川町15番地','市民文化会館',
+      '釧路協立病院前','治水7番地','治水入口','公住','住之江町','新川橋',
+      '若竹町19番地','東北海道病院','北中','新富士入口','釧路中央郵便局',
+      ...R12_AFTER_STATION_STOPS
+    ];
+    const R12_DOWN_B_OFFSETS = [
+      0,0,1,1,2,3,3, 4,5,6,6,7,8,
+      10,10,11,12,12,13,
+      14,15,16,17,18,
+      ...R12_AFTER_STATION_ADD.map(x => 25 + x)
+    ];
+    const R12_DOWN_B_STATION_IDX = 24;
+
+    function makeStationDelayOverrides(stationIdx, totalLen, delayMin) {
+      const ov = {};
+      for (let i = stationIdx; i < totalLen; i++) ov[i] = delayMin;
+      return ov;
+    }
+
+    const R12_UP_STOPS = [...R12_DOWN_A_STOPS].reverse();
+    const R12_UP_OFFSETS = [...R12_DOWN_A_OFFSETS].reverse().map(x => 50 - x);
+
+    const R17_DOWN_STOPS = [
+      '釧路駅前','北陸銀行','十字街7丁目','十字街','三慈会病院','富士見3丁目','住吉郵便局',
+      '幣舞中学校','市立病院','鶴ヶ岱2丁目','工業高校','湖陵高校','緑ヶ岡5丁目','みなみ病院',
+      '春採7丁目','永住住宅','コープさっぽろ中央店','コーチャンフォー','春採アイスアリーナ',
+      '春採S.C','春採5丁目','春中横','春採中学校','陸橋','桜ヶ岡2丁目','桜ヶ岡通','益浦入口',
+      '桜ヶ岡6丁目','電話交換局前','附属小学校','白樺入口','白樺ターミナル','東雲小学校',
+      '白樺台通','白樺青空公園前','白樺台'
+    ];
+    const R17_DOWN_OFFSETS = [
+      0,0,1,3,5,6,7, 8,9,10,11,12,13,13,
+      14,15,16,17,18, 19,21,22,22,23,24,25,26,
+      26,27,28,29,30,31, 32,33,40
+    ];
+    const R17_UP_STOPS = [...R17_DOWN_STOPS].reverse();
+    const R17_UP_OFFSETS = [...R17_DOWN_OFFSETS].reverse().map(x => 40 - x);
+
+    const R55_DOWN_AFTER_STOPS = [
+      '釧路駅前','北陸銀行','十字街7丁目','十字街','三慈会病院','富士見3丁目','住吉郵便局',
+      '幣舞中学校','市立病院','鶴ヶ岱2丁目','工業高校','湖陵高校','緑ヶ岡5丁目','みなみ病院',
+      '春採7丁目','永住住宅','曙幼稚園','曙団地入口','武佐1丁目','武佐高台','武佐丁字路',
+      '武佐5丁目','第1若草団地','第3若草団地','第2若草団地'
+    ];
+    const R55_DOWN_AFTER_ADD = [0,0,1,3,5,6,7,8,9,10,11,12,13,13,14,15,15,16,17,18,19,19,20,20,30];
+    const R55_DOWN_STOPS = [
+      '東高校','釧路町総合体育館','東中通','富原小学校正門','富原小学校','睦団地','桂木4丁目',
+      'イオン釧路店','愛国北園通','愛国商店街','光陽町','愛国江南通','愛国病院','豊川町13番地',
+      '市民文化会館','新橋大通6丁目','新橋大通4丁目','新川町','若竹町19番地','若草16番地',
+      '北中','新富士入口','釧路中央郵便局',
+      ...R55_DOWN_AFTER_STOPS
+    ];
+    const R55_DOWN_OFFSETS = [
+      0,1,2,2,3,3,4, 5,6,7,9,9,10,11, 12,13,14,16,17,18, 21,22,23,
+      ...R55_DOWN_AFTER_ADD.map(x => 35 + x)
+    ];
+
+    const PATTERNS = [
+      {
+        routeId: '2', dir: 'up', dirLabel: '上り（釧路駅前）', via: '市立病院経由',
+        stops: [
+          '第2若草団地','第3若草団地','第1若草団地','若草高台','第7若草団地','武佐4丁目','武佐中通',
+          '2号公園前','武佐団地入口','武佐3丁目','緑ヶ岡6丁目','若草坂下','春採7丁目','みなみ病院',
+          '緑ヶ岡5丁目','湖陵高校','工業高校','鶴ヶ岱2丁目','市立病院','幣舞中学校','住吉郵便局',
+          '富士見3丁目','三慈会病院','十字街','十字街7丁目','中央図書館・道銀前','釧路駅前'
+        ],
+        offsets: [0,0,1,1,2,3,3, 4,4,5,6,7,8,9, 10,11,12,13,14,14,15, 15,16,19,20,20,30],
+        weekday: ['07:05','08:05','08:40','10:00','12:00','14:00','16:00'],
+        holiday: []
+      },
+      {
+        routeId: '2', dir: 'down', dirLabel: '下り（第2若草）', via: '市立病院経由',
+        stops: [
+          '釧路駅前','北陸銀行','十字街7丁目','十字街','三慈会病院','富士見3丁目','住吉郵便局',
+          '幣舞中学校','市立病院','鶴ヶ岱2丁目','工業高校','湖陵高校','緑ヶ岡5丁目','みなみ病院',
+          '春採7丁目','若草坂下','緑ヶ岡6丁目','武佐3丁目','武佐団地入口','2号公園前','武佐中通',
+          '武佐4丁目','第7若草団地','若草高台','第1若草団地','第3若草団地','第2若草団地'
+        ],
+        offsets: [0,0,1,3,5,6,7, 8,9,10,11,12,13,13, 14,15,15,16,16,17,17, 18,19,20,21,21,30],
+        weekday: ['09:20','11:20','13:20','15:20'],
+        holiday: []
+      },
+      {
+        routeId: '3', dir: 'up', dirLabel: '上り（釧路駅前）', via: '第2若草団地発',
+        stops: [
+          '第2若草団地','第3若草団地','第1若草団地','若草高台','第7若草団地','武佐4丁目','武佐中通',
+          '2号公園前','武佐団地入口','貝塚通','貝塚2丁目','貝塚1丁目','貝塚公園','清明小学校',
+          '清明小学校通','緑ヶ岡3丁目','緑ヶ岡1丁目','緑ヶ岡入口','北陽高校','仏舎利塔通',
+          '城山十字路','大川町7番地','大川町2番地','十字街','十字街7丁目','中央図書館・道銀前','釧路駅前'
+        ],
+        offsets: [0,0,1,1,2,3,3, 4,4,5,6,7,7,8, 9,10,10,11,12,13, 14,15,16,17,18,18,30],
+        weekday: ['07:25','09:05','17:10'],
+        holiday: ['09:00']
+      },
+      {
+        routeId: '3', dir: 'up', dirLabel: '上り（釧路駅前）', via: '春採S.C発',
+        stops: [
+          '春採S.C','コープさっぽろ中央店','曙団地入口','武佐1丁目','武佐高台','武佐丁字路','若草高台',
+          '第7若草団地','武佐4丁目','武佐中通','2号公園前','武佐団地入口','貝塚通','貝塚2丁目',
+          '貝塚1丁目','貝塚公園','清明小学校','清明小学校通','緑ヶ岡3丁目','緑ヶ岡1丁目','緑ヶ岡入口',
+          '北陽高校','仏舎利塔通','城山十字路','大川町7番地','大川町2番地','十字街','十字街7丁目',
+          '中央図書館・道銀前','釧路駅前'
+        ],
+        offsets: [0,0,1,2,3,4,4, 5,6,6,7,7,8,9, 10,10,11,12,13,13,14, 15,16,17,18,19,20,21, 21,30],
+        weekday: ['10:30','11:50','13:10','14:30','15:50'],
+        holiday: ['10:20','11:40','13:00','14:20','15:40','17:00']
+      },
+      {
+        routeId: '3', dir: 'down', dirLabel: '下り（春採・若草）', via: '春採S.C行',
+        stops: [
+          '釧路駅前','北陸銀行','十字街7丁目','十字街','大川町2番地','大川町7番地','城山十字路',
+          '仏舎利塔通','北陽高校','緑ヶ岡入口','緑ヶ岡1丁目','緑ヶ岡3丁目','清明小学校通','清明小学校',
+          '貝塚公園','貝塚1丁目','貝塚2丁目','貝塚通','武佐団地入口','2号公園前','武佐中通',
+          '武佐4丁目','第7若草団地','若草高台','武佐丁字路','武佐高台','武佐1丁目','曙団地入口',
+          'コープさっぽろ中央店','コーチャンフォー','春採アイスアリーナ','春採S.C'
+        ],
+        offsets: [0,0,1,3,4,5,6, 6,8,8,9,10,10,11, 11,12,13,13,14,15,15, 16,17,18,19,19,20,21, 22,22,23,30],
+        weekday: ['09:50','11:10','12:30','13:50','15:10'],
+        holiday: ['09:40','11:00','12:20','13:40','15:00','16:20']
+      },
+      {
+        routeId: '3', dir: 'down', dirLabel: '下り（春採・若草）', via: '第2若草団地行',
+        stops: [
+          '釧路駅前','北陸銀行','十字街7丁目','十字街','大川町2番地','大川町7番地','城山十字路',
+          '仏舎利塔通','北陽高校','緑ヶ岡入口','緑ヶ岡1丁目','緑ヶ岡3丁目','清明小学校通','清明小学校',
+          '貝塚公園','貝塚1丁目','貝塚2丁目','貝塚通','武佐団地入口','2号公園前','武佐中通',
+          '武佐4丁目','第7若草団地','若草高台','第1若草団地','第3若草団地','第2若草団地'
+        ],
+        offsets: [0,0,1,3,4,5,6, 6,8,8,9,10,10,11, 11,12,13,13,14,15,15, 16,17,18,19,19,30],
+        weekday: ['16:30','17:50'],
+        holiday: []
+      },
+      {
+        routeId: '12', dir: 'down', dirLabel: '下り（駅前・益浦）', via: '新橋大通経由',
+        stops: R12_DOWN_A_STOPS,
+        offsets: R12_DOWN_A_OFFSETS,
+        weekday: [
+          '07:10',
+          { t: '07:55', shiftAfter: makeStationDelayOverrides(R12_DOWN_A_STATION_IDX, R12_DOWN_A_STOPS.length, 5) },
+          '09:00','09:20','10:00','11:20','12:00','12:40','13:20','14:00','15:20','16:00','17:20','18:00','18:40','19:20'
+        ],
+        holiday: ['08:00','09:20','10:40','12:00','13:20','14:40','16:00','17:20','18:40']
+      },
+      {
+        routeId: '12', dir: 'down', dirLabel: '下り（駅前・益浦）', via: '協立病院経由',
+        stops: R12_DOWN_B_STOPS,
+        offsets: R12_DOWN_B_OFFSETS,
+        weekday: [
+          { t: '06:55', shiftAfter: makeStationDelayOverrides(R12_DOWN_B_STATION_IDX, R12_DOWN_B_STOPS.length, 5) },
+          { t: '07:20', shiftAfter: makeStationDelayOverrides(R12_DOWN_B_STATION_IDX, R12_DOWN_B_STOPS.length, 5) },
+          '08:35','10:40','14:40','16:40'
+        ],
+        holiday: []
+      },
+      {
+        routeId: '12', dir: 'up', dirLabel: '上り（駅前・孝仁会）', via: '新橋大通経由',
+        stops: R12_UP_STOPS,
+        offsets: R12_UP_OFFSETS,
+        weekday: ['07:00','07:40','08:20','09:00','09:40','10:20','11:00','11:40','12:20','13:00','13:40','14:20','15:00','15:40','16:20','17:00','17:40','18:20','19:00'],
+        holiday: ['08:20','09:40','11:00','12:20','13:40','15:00','16:20','17:40','19:00']
+      },
+      {
+        routeId: '16', dir: 'up', dirLabel: '上り（釧路駅前）', via: '春採S.C経由',
+        stops: [
+          '白樺台','白樺青空公園前','白樺台通','東雲小学校','白樺ターミナル','白樺台2丁目',
+          '桜ヶ岡公園前','益浦4丁目','桜ヶ岡5丁目','新学園台','コールマイン','益浦1丁目','益浦2丁目',
+          '興津小学校','晴海団地','興津5丁目','中央通','興津4丁目','興津2丁目','春採6丁目','望洋住宅',
+          '春中横','春採5丁目','春採S.C','春採アイスアリーナ','コーチャンフォー','コープさっぽろ中央店',
+          '永住住宅','春採7丁目','みなみ病院','緑ヶ岡5丁目','湖陵高校','工業高校','鶴ヶ岱2丁目',
+          '市立病院','幣舞中学校','住吉郵便局','富士見3丁目','三慈会病院','十字街','十字街7丁目',
+          '中央図書館・道銀前','釧路駅前'
+        ],
+        offsets: [
+          0,0,1,1,2,2, 3,3,3,4,4,5,6, 7,8,8,9,9,10,11,11,
+          12,12,14,15,16,17, 18,19,20,20,21,22,23, 23,24,25,26,27,30,31, 31,45
+        ],
+        weekday: ['08:30','10:30','12:30','14:30'],
+        holiday: ['08:30','10:30','12:30','14:30']
+      },
+      {
+        routeId: '16', dir: 'down', dirLabel: '下り（白樺台）', via: '春採S.C経由',
+        stops: [
+          '釧路駅前','北陸銀行','十字街7丁目','十字街','三慈会病院','富士見3丁目','住吉郵便局',
+          '幣舞中学校','市立病院','鶴ヶ岱2丁目','工業高校','湖陵高校','緑ヶ岡5丁目','みなみ病院',
+          '春採7丁目','永住住宅','コープさっぽろ中央店','コーチャンフォー','春採アイスアリーナ',
+          '春採S.C','春採5丁目','春中横','望洋住宅','春採6丁目','興津2丁目','興津4丁目','中央通',
+          '興津5丁目','晴海団地','興津小学校','益浦2丁目','益浦1丁目','コールマイン','新学園台',
+          '桜ヶ岡5丁目','益浦4丁目','桜ヶ岡公園前','白樺台2丁目','白樺ターミナル','東雲小学校',
+          '白樺台通','白樺青空公園前','白樺台'
+        ],
+        offsets: [
+          0,0,1,3,5,6,7, 8,9,10,11,12,13,13, 14,15,16,17,18,
+          19,21,22,23,23,24,24,25, 26,27,28,29,30,31,32,
+          32,33,34,35,36,37, 38,39,45
+        ],
+        weekday: ['08:30','09:30','10:30','11:30','13:30','15:30'],
+        holiday: ['09:30','11:30','13:30','15:30']
+      },
+      {
+        routeId: '17', dir: 'down', dirLabel: '下り（白樺台）', via: '湖陵高校経由',
+        stops: R17_DOWN_STOPS,
+        offsets: R17_DOWN_OFFSETS,
+        weekday: ['10:30','12:30','14:30'],
+        holiday: ['10:30','12:30','14:30']
+      },
+      {
+        routeId: '17', dir: 'up', dirLabel: '上り（釧路駅前）', via: '湖陵高校経由',
+        stops: R17_UP_STOPS,
+        offsets: R17_UP_OFFSETS,
+        weekday: ['09:30','11:30','13:30'],
+        holiday: ['09:30','11:30','13:30']
+      },
+      {
+        routeId: '35', dir: 'up', dirLabel: '上り（釧路駅前）', via: 'イオン釧路店経由',
+        stops: [
+          '三映団地','三映団地入口','村田公園入口','遠矢中学校','ぱーく108前','遠矢4丁目','恵み公園',
+          '河畔団地9丁目','河畔団地5丁目','遠矢ささき整骨院','河畔団地2丁目','遠矢公住前','公民館',
+          '東谷寺','団地入口','輸入口','柏1丁目','柏5丁目','床丹','公園','わらび団地1丁目',
+          'わらび団地2丁目','わらび団地入口','釧望台入口','自衛隊入口','中央3丁目','場外馬券所',
+          '国誉5丁目','国誉6丁目','東高校','富原小学校','睦団地','桂木4丁目','イオン釧路店',
+          '桂3丁目','入江町14番地','入江町5番地','古川橋詰','双葉町','松浦町通','身障者福祉センター',
+          '旭町SC','旭町','栄町6丁目','十字街7丁目','中央図書館・道銀前','釧路駅前'
+        ],
+        offsets: [
+          0,0,1,2,3,4,5, 6,6,7,7,8,8, 10,10,11,12,12,13,13,15,
+          16,16,19,21,21,22, 24,24,26,27,27,28,29, 30,31,31,32,33,34,35,
+          37,38,39,40,40,50
+        ],
+        weekday: [{ t: '06:55', shiftAfter: { 46: 5 } }, '07:30','09:00','17:00','18:00'],
+        holiday: ['09:00']
+      },
+      {
+        routeId: '35', dir: 'down', dirLabel: '下り（三映団地）', via: 'イオン釧路店経由',
+        stops: [
+          '釧路駅前','北陸銀行','十字街7丁目','栄町6丁目','旭町','身障者福祉センター','松浦町通',
+          '双葉町','古川橋詰','入江町5番地','入江町14番地','桂3丁目','イオン釧路店','桂木4丁目',
+          '睦団地','富原小学校','東高校','国誉6丁目','国誉5丁目','場外馬券所','中央3丁目','自衛隊入口',
+          '釧望台入口','河畔団地2丁目','遠矢ささき整骨院','河畔団地5丁目','河畔団地9丁目','東谷寺',
+          '団地入口','輸入口','柏1丁目','柏5丁目','床丹','公園','わらび団地1丁目','わらび団地2丁目',
+          'わらび団地入口','遠矢公住前','公民館','恵み公園','遠矢4丁目','ぱーく108前','遠矢中学校',
+          '村田公園入口','三映団地入口','三映団地'
+        ],
+        offsets: [
+          0,0,1,3,4,6,7, 8,9,10,11,12,13,13, 14,15,16,17,17,19,20,21,
+          23,25,25,25,26,28, 29,30,31,32,33,34,35,36, 36,37,38,39,40,41,42,
+          43,44,50
+        ],
+        weekday: [{ t: '07:55', shiftAfter: { 45: 5 } }, '16:00','17:00','18:00','19:00'],
+        holiday: ['18:00']
+      },
+      {
+        routeId: '55', dir: 'up', dirLabel: '上り（東高校）', via: 'イオン釧路店経由',
+        stops: [
+          '第2若草団地','第3若草団地','第1若草団地','武佐5丁目','武佐丁字路','武佐高台','武佐1丁目',
+          '曙団地入口','曙幼稚園','永住住宅','春採7丁目','みなみ病院','緑ヶ岡5丁目','湖陵高校',
+          '工業高校','鶴ヶ岱2丁目','市立病院','幣舞中学校','住吉郵便局','富士見3丁目','三慈会病院',
+          '十字街','十字街7丁目','中央図書館・道銀前','釧路駅前','釧路中央郵便局','新富士入口','北中',
+          '若草16番地','若竹町19番地','新川町','新橋大通4丁目','新橋大通6丁目','市民文化会館',
+          '豊川町9番地','豊川町13番地','愛国病院','愛国江南通','光陽町','愛国商店街','愛国北園通',
+          'イオン釧路店','桂木4丁目','睦団地','富原小学校','東高校通','釧路町総合体育館',
+          '富原小学校正門','東高校'
+        ],
+        offsets: [
+          0,0,1,1,2,2,3, 4,4,5,6,7,8,9, 10,11,12,12,13,13,14,
+          17,18,18,30,31,32,33, 35,36,37,39,40,41, 42,43,44,45,45,46,47,
+          50,50,51,52,53,54, 55,65
+        ],
+        weekday: ['06:55','07:35','08:10','08:50','09:10','09:50','11:15','12:35','14:05','15:25','17:05','18:25','19:45'],
+        holiday: ['08:10','09:50','11:15','12:35','14:05','15:25','17:05','18:25']
+      },
+      {
+        routeId: '55', dir: 'down', dirLabel: '下り（第2若草）', via: 'イオン釧路店経由',
+        stops: R55_DOWN_STOPS,
+        offsets: R55_DOWN_OFFSETS,
+        weekday: [
+          { t: '07:00', shiftAfter: makeStationDelayOverrides(23, R55_DOWN_STOPS.length, -5) },
+          '07:35','08:15','09:40','10:15','11:20','12:40','14:05','15:45','16:55','18:20','19:45'
+        ],
+        holiday: ['08:15','09:40','11:20','12:40','14:05','15:45','16:55','18:20']
+      },
+      {
+        routeId: '63', dir: 'up', dirLabel: '上り（釧路駅前）', via: '芦野経由',
+        stops: [
+          '孝仁会記念病院','美原3丁目','コアかがやき','団地中央通','ショッピングセンター','美原1丁目',
+          '美原南入口','芦野3丁目','芦野1丁目','芦野公園前','芦野2丁目','愛国電話交換局','愛国小学校',
+          '柳橋通','愛国東4丁目','検診センター','光陽町18番地','入江町15番地','入江町14番地',
+          '入江町5番地','古川橋詰','川北町8番地','身障者福祉センター','旭町SC','旭町','栄町6丁目',
+          '十字街7丁目','中央図書館・道銀前','釧路駅前'
+        ],
+        offsets: [
+          0,0,1,2,3,4, 5,5,6,7,8,9,10, 11,12,13,14,14,15,
+          15,17,19,20,22,23,24, 25,25,30
+        ],
+        weekday: ['07:20','08:00'],
+        holiday: []
+      },
+      {
+        routeId: '65', dir: 'up', dirLabel: '上り（釧路駅前）', via: '大曲・労災病院経由',
+        stops: [
+          '美原','美原4丁目','美原5丁目','もみじ公園','美原1丁目','ショッピングセンター','団地中央通',
+          '美原入口','釧路公立大学前','芦野5丁目','愛国電話交換局','愛国小学校','柳橋通','労災病院',
+          '大曲','日赤病院通','共栄大通7丁目','三共','共栄大通1丁目','駅北口','旭町SC','旭町',
+          '栄町6丁目','十字街7丁目','中央図書館・道銀前','釧路駅前'
+        ],
+        offsets: [
+          0,0,1,2,3,4,4, 5,6,7,8,9,10,11, 12,13,13,14,15,16,18,19, 20,21,21,30
+        ],
+        weekday: ['07:30','09:00','10:30','12:00','13:30','15:00','16:30','18:00'],
+        holiday: ['07:30','09:00','10:30','12:00','13:30','15:00','16:30','18:00']
+      },
+      {
+        routeId: '65', dir: 'down', dirLabel: '下り（美原）', via: '大曲・労災病院経由',
+        stops: [
+          '釧路駅前','北陸銀行','十字街7丁目','栄町6丁目','旭町','駅北口','共栄大通1丁目','三共',
+          '共栄大通7丁目','日赤病院通','大曲','労災病院','柳橋通','愛国小学校','愛国電話交換局',
+          '芦野5丁目','釧路公立大学前','美原入口','団地中央通','ショッピングセンター','美原1丁目',
+          'もみじ公園','美原5丁目','美原4丁目','美原'
+        ],
+        offsets: [
+          0,0,1,3,4,6,6,7, 7,8,10,11,12,13,14, 15,16,16,17,18,19, 20,21,22,30
+        ],
+        weekday: ['08:15','09:45','11:15','12:45','14:15','15:45','17:15','18:45'],
+        holiday: ['08:15','09:45','11:15','12:45','14:15','15:45','17:15','18:45']
+      },
+      {
+        routeId: '77', dir: 'up', dirLabel: '上り（釧路駅前）', via: '柳橋通経由',
+        stops: [
+          'イオン昭和店','大喜湯','商業高校','昭和南4丁目','雄鉄線通','農協ビル','昭和南3丁目',
+          '鶴見橋通','東川町','景雲中学校','宝橋通','愛国西','柳橋通','中園通','愛国東2丁目',
+          '愛国東1丁目','入江町14番地','入江町5番地','古川橋詰','川北町8番地','身障者福祉センター',
+          '旭町SC','旭町','栄町6丁目','十字街7丁目','中央図書館・道銀前','釧路駅前'
+        ],
+        offsets: [
+          0,0,1,2,2,3,4, 5,6,7,8,8,9,9,10, 11,12,12,14,16,17, 19,20,21,22,22,30
+        ],
+        weekday: ['07:40','08:20','09:40','11:00','12:20','13:40','15:00','15:40','16:20','17:00','17:40','18:20','19:00'],
+        holiday: ['09:20','10:40','12:00','13:20','14:40','16:00','17:20','18:40']
+      },
+      {
+        routeId: '77', dir: 'down', dirLabel: '下り（イオン昭和）', via: '柳橋通経由',
+        stops: [
+          '釧路駅前','北陸銀行','十字街7丁目','栄町6丁目','旭町','身障者福祉センター','川北町8番地',
+          '古川橋詰','入江町5番地','入江町14番地','愛国東1丁目','愛国東2丁目','中園通','柳橋通',
+          '愛国西','宝橋通','景雲中学校','東川町','鶴見橋通','昭和南3丁目','農協ビル','雄鉄線通',
+          '昭和南4丁目','商業高校','大喜湯','イオン昭和店'
+        ],
+        offsets: [
+          0,0,1,3,4,6,7, 8,9,10,11,12,13,14, 15,15,16,17,18,19,20,20, 21,22,22,30
+        ],
+        weekday: ['07:40','08:20','09:00','10:20','11:40','13:00','14:20','15:40','16:20','17:00','17:40','18:20','19:00'],
+        holiday: ['08:40','10:00','11:20','12:40','14:00','15:20','16:40','18:00']
+      },
+      {
+        routeId: '102', dir: 'up', dirLabel: '上り（釧路駅前）', via: 'イオン釧路店経由',
+        stops: [
+          '孝仁会記念病院','美原3丁目','コアかがやき','団地中央通','ショッピングセンター','美原1丁目',
+          'もみじ公園','美原東口','共栄橋通','豊美2丁目','豊美1丁目','北都2丁目','北都1丁目',
+          '富原小学校','睦団地','桂木4丁目','イオン釧路店','桂3丁目','入江町14番地','入江町5番地',
+          '古川橋詰','双葉町','松浦町通','身障者福祉センター','旭町SC','旭町','栄町6丁目',
+          '十字街7丁目','中央図書館・道銀前','釧路駅前'
+        ],
+        offsets: [
+          0,0,1,2,3,4, 5,5,6,7,7,8,8, 9,9,10,11,12,13,13, 14,15,16,17,19,20,21, 22,22,30
+        ],
+        weekday: ['07:00','08:20','09:40','11:00','12:20','13:40','15:00','16:20'],
+        holiday: ['08:20','09:40','11:00','12:20','13:40','15:00']
+      },
+      {
+        routeId: '102', dir: 'down', dirLabel: '下り（孝仁会病院）', via: 'イオン釧路店経由',
+        stops: [
+          '釧路駅前','北陸銀行','十字街7丁目','栄町6丁目','旭町','身障者福祉センター','松浦町通',
+          '双葉町','古川橋詰','入江町5番地','入江町14番地','桂3丁目','イオン釧路店','桂木4丁目',
+          '睦団地','富原小学校','北都1丁目','北都2丁目','豊美1丁目','豊美2丁目','共栄橋通',
+          '美原東口','もみじ公園','美原1丁目','ショッピングセンター','団地中央通','コアかがやき',
+          '美原3丁目','孝仁会記念病院'
+        ],
+        offsets: [
+          0,0,1,3,4,6,7, 8,9,10,11,12,13,13, 14,15,15,16,17,17,18, 19,19,20,21,21,22, 22,30
+        ],
+        weekday: ['07:40','09:00','10:20','11:40','13:00','14:20','15:40'],
+        holiday: ['09:00','10:20','11:40','13:00','14:20','15:40']
+      },
+      {
+        routeId: '108', dir: 'up', dirLabel: '上り（イオン釧路）', via: '東高校・芦野小経由',
+        stops: [
+          '遠矢公民館','河畔団地9丁目','河畔団地5丁目','ささき整骨院','河畔団地2丁目','釧望台入口',
+          '自衛隊入口','中央3丁目','場外馬券所','国誉5丁目','国誉6丁目','東高校','富原小学校',
+          '睦3丁目','コープさっぽろ曙店','桂木6丁目','桂木3丁目','芦野小学校','イオン釧路店'
+        ],
+        offsets: [0,1,1,2,2,3, 5,6,7,9,9,11,12, 12,14,15,16,17,25],
+        weekday: ['10:00','11:00','12:00','12:30','14:00','15:00'],
+        holiday: ['10:00','11:00','12:00','12:30','14:00','15:00']
+      }
+    ];
+
+    const ALL_STOPS = Array.from(new Set(PATTERNS.flatMap(p => p.stops))).sort((a, b) => a.localeCompare(b, 'ja'));
+
+    const STOP_READINGS = {
+      '釧路駅前':'くしろえきまえ','イオン釧路店':'いおんくしろてん','イオン昭和店':'いおんしょうわてん',
+      '孝仁会記念病院':'こうじんかいきねんびょういん','市立病院':'しりつびょういん','労災病院':'ろうさいびょういん',
+      '三慈会病院':'さんじかいびょういん','みなみ病院':'みなみびょういん','東北海道病院':'ひがしほっかいどうびょういん',
+      '釧路協立病院前':'くしろきょうりつびょういんまえ','愛国病院':'あいこくびょういん','日赤病院通':'にっせきびょういんどおり',
+      '釧路公立大学前':'くしろこうりつだいがくまえ','白樺台':'しらかばだい','白樺ターミナル':'しらかばたーみなる',
+      '春採S.C':'はるとりえすしー','コーチャンフォー':'こーちゃんふぉー','コープさっぽろ中央店':'こーぷさっぽろちゅうおうてん',
+      'コープさっぽろ曙店':'こーぷさっぽろあけぼのてん','美原':'みはら','美原1丁目':'みはら1ちょうめ','美原3丁目':'みはら3ちょうめ',
+      '美原4丁目':'みはら4ちょうめ','美原5丁目':'みはら5ちょうめ','美原入口':'みはらいりぐち','美原東口':'みはらひがしぐち',
+      '美原南入口':'みはらみなみいりぐち','コアかがやき':'こあかがやき','団地中央通':'だんちちゅうおうどおり',
+      'ショッピングセンター':'しょっぴんぐせんたー','もみじ公園':'もみじこうえん','十字街':'じゅうじがい','十字街7丁目':'じゅうじがい7ちょうめ',
+      '中央図書館・道銀前':'ちゅうおうとしょかんどうぎんまえ','北陸銀行':'ほくりくぎんこう','旭町':'あさひちょう','旭町SC':'あさひちょうえすしー',
+      '栄町6丁目':'さかえまち6ちょうめ','駅北口':'えききたぐち','大曲':'おおまがり','湖陵高校':'こりょうこうこう','工業高校':'こうぎょうこうこう',
+      '北陽高校':'ほくようこうこう','東高校':'ひがしこうこう','東高校通':'ひがしこうこうどおり','商業高校':'しょうぎょうこうこう',
+      '第2若草団地':'だい2わかくさだんち','第3若草団地':'だい3わかくさだんち','第1若草団地':'だい1わかくさだんち','第7若草団地':'だい7わかくさだんち',
+      '若草高台':'わかくさたかだい','若草坂下':'わかくささかした','武佐1丁目':'むさ1ちょうめ','武佐3丁目':'むさ3ちょうめ','武佐4丁目':'むさ4ちょうめ',
+      '武佐5丁目':'むさ5ちょうめ','武佐中通':'むさなかどおり','武佐高台':'むさたかだい','武佐丁字路':'むさてぃーじろ','武佐団地入口':'むさだんちいりぐち',
+      '三映団地':'さんえいだんち','三映団地入口':'さんえいだんちいりぐち','遠矢公民館':'とおやこうみんかん','遠矢中学校':'とおやちゅうがっこう',
+      '遠矢4丁目':'とおや4ちょうめ','遠矢公住前':'とおやこうじゅうまえ','遠矢ささき整骨院':'とおやささきせいこついん','ささき整骨院':'ささきせいこついん',
+      '河畔団地2丁目':'かはんだんち2ちょうめ','河畔団地5丁目':'かはんだんち5ちょうめ','河畔団地9丁目':'かはんだんち9ちょうめ',
+      'わらび団地1丁目':'わらびだんち1ちょうめ','わらび団地2丁目':'わらびだんち2ちょうめ','わらび団地入口':'わらびだんちいりぐち',
+      '昭和南3丁目':'しょうわみなみ3ちょうめ','昭和南4丁目':'しょうわみなみ4ちょうめ','大喜湯':'たいきゆ','鶴見橋通':'つるみばしどおり',
+      '柳橋通':'やなぎばしどおり','古川橋詰':'ふるかわばしづめ','入江町5番地':'いりえちょう5ばんち','入江町14番地':'いりえちょう14ばんち',
+      '入江町15番地':'いりえちょう15ばんち','富原小学校':'とみはらしょうがっこう','富原小学校正門':'とみはらしょうがっこうせいもん',
+      '桂木4丁目':'かつらぎ4ちょうめ','桂木6丁目':'かつらぎ6ちょうめ','桂木3丁目':'かつらぎ3ちょうめ','桂3丁目':'かつら3ちょうめ',
+      '睦団地':'むつみだんち','睦3丁目':'むつみ3ちょうめ','愛国小学校':'あいこくしょうがっこう','愛国商店街':'あいこくしょうてんがい',
+      '愛国西':'あいこくにし','愛国西2丁目':'あいこくにし2ちょうめ','愛国東1丁目':'あいこくひがし1ちょうめ','愛国東2丁目':'あいこくひがし2ちょうめ',
+      '愛国東4丁目':'あいこくひがし4ちょうめ','愛国電話交換局':'あいこくでんわこうかんきょく','芦野小学校':'あしのしょうがっこう',
+      '芦野1丁目':'あしの1ちょうめ','芦野2丁目':'あしの2ちょうめ','芦野3丁目':'あしの3ちょうめ','芦野5丁目':'あしの5ちょうめ',
+      '芦野公園前':'あしのこうえんまえ','文苑1号通':'ふみぞの1ごうどおり','文苑2丁目':'ふみぞの2ちょうめ','文苑3丁目':'ふみぞの3ちょうめ',
+      'くしろバス本社':'くしろばすほんしゃ','市民文化会館':'しみんぶんかかいかん','晴海団地':'はるみだんち','望洋住宅':'ぼうようじゅうたく',
+      'コールマイン':'こーるまいん','益浦':'ますうら','益浦入口':'ますうらいりぐち','益浦1丁目':'ますうら1ちょうめ','益浦2丁目':'ますうら2ちょうめ',
+      '益浦4丁目':'ますうら4ちょうめ','緑ヶ岡通':'みどりがおかどおり','緑ヶ岡入口':'みどりがおかいりぐち','緑ヶ岡1丁目':'みどりがおか1ちょうめ',
+      '緑ヶ岡2丁目':'みどりがおか2ちょうめ','緑ヶ岡3丁目':'みどりがおか3ちょうめ','緑ヶ岡4丁目':'みどりがおか4ちょうめ',
+      '緑ヶ岡5丁目':'みどりがおか5ちょうめ','緑ヶ岡6丁目':'みどりがおか6ちょうめ','清明小学校':'せいめいしょうがっこう','清明小学校通':'せいめいしょうがっこうどおり',
+      '貝塚公園':'かいづかこうえん','貝塚通':'かいづかどおり','貝塚1丁目':'かいづか1ちょうめ','貝塚2丁目':'かいづか2ちょうめ',
+      '城山十字路':'しろやまじゅうじろ','仏舎利塔通':'ぶっしゃりとうどおり','大川町2番地':'おおかわちょう2ばんち','大川町7番地':'おおかわちょう7ばんち',
+      '春採5丁目':'はるとり5ちょうめ','春採6丁目':'はるとり6ちょうめ','春採7丁目':'はるとり7ちょうめ','春採アイスアリーナ':'はるとりあいすありーな',
+      '春採中学校':'はるとりちゅうがっこう','春中横':'はるちゅうよこ','永住住宅':'えいじゅうじゅうたく','曙団地入口':'あけぼのだんちいりぐち',
+      '曙幼稚園':'あけぼのようちえん','幣舞中学校':'ぬさまいちゅうがっこう','住吉郵便局':'すみよしゆうびんきょく','富士見3丁目':'ふじみ3ちょうめ',
+      '鶴ヶ岱2丁目':'つるがだい2ちょうめ','身障者福祉センター':'しんしょうしゃふくしせんたー','松浦町通':'まつうらちょうどおり','双葉町':'ふたばちょう',
+      '川北町8番地':'かわきたちょう8ばんち','釧路中央郵便局':'くしろちゅうおうゆうびんきょく','新富士入口':'しんふじいりぐち','北中':'ほくちゅう',
+      '若竹町19番地':'わかたけちょう19ばんち','若草16番地':'わかくさ16ばんち','新川町':'しんかわちょう','新川橋':'しんかわばし',
+      '新橋大通4丁目':'しんばしおおどおり4ちょうめ','新橋大通6丁目':'しんばしおおどおり6ちょうめ','公住':'こうじゅう','住之江町':'すみのえちょう',
+      '治水入口':'ちすいいりぐち','治水7番地':'ちすい7ばんち','東川町':'ひがしかわちょう','東川町15番地':'ひがしかわちょう15ばんち',
+      '景雲中学校':'けいうんちゅうがっこう','宝橋通':'たからばしどおり','中園通':'なかぞのどおり','農協ビル':'のうきょうびる','雄鉄線通':'ゆうてつせんどおり',
+      '豊美1丁目':'とよみ1ちょうめ','豊美2丁目':'とよみ2ちょうめ','北都1丁目':'ほくと1ちょうめ','北都2丁目':'ほくと2ちょうめ',
+      '共栄橋通':'きょうえいばしどおり','共栄大通1丁目':'きょうえいおおどおり1ちょうめ','共栄大通7丁目':'きょうえいおおどおり7ちょうめ',
+      '三共':'さんきょう','釧望台入口':'せんぼうだいいりぐち','自衛隊入口':'じえいたいいりぐち','中央3丁目':'ちゅうおう3ちょうめ',
+      '場外馬券所':'じょうがいばけんじょ','国誉5丁目':'こくよ5ちょうめ','国誉6丁目':'こくよ6ちょうめ','釧路町総合体育館':'くしろちょうそうごうたいいくかん',
+      '東中通':'ひがしちゅうどおり','東雲小学校':'しののめしょうがっこう','白樺台通':'しらかばだいどおり','白樺青空公園前':'しらかばあおぞらこうえんまえ',
+      '白樺台2丁目':'しらかばだい2ちょうめ','白樺入口':'しらかばいりぐち','附属小学校':'ふぞくしょうがっこう','電話交換局前':'でんわこうかんきょくまえ',
+      '桜ヶ岡2丁目':'さくらがおか2ちょうめ','桜ヶ岡5丁目':'さくらがおか5ちょうめ','桜ヶ岡6丁目':'さくらがおか6ちょうめ',
+      '桜ヶ岡通':'さくらがおかどおり','桜ヶ岡公園前':'さくらがおかこうえんまえ','陸橋':'りっきょう','新学園台':'しんがくえんだい',
+      '興津小学校':'おきつしょうがっこう','興津2丁目':'おきつ2ちょうめ','興津4丁目':'おきつ4ちょうめ','興津5丁目':'おきつ5ちょうめ',
+      '中央通':'ちゅうおうどおり','2号公園前':'2ごうこうえんまえ','光陽町':'こうようちょう','光陽町18番地':'こうようちょう18ばんち',
+      '豊川町9番地':'とよかわちょう9ばんち','豊川町13番地':'とよかわちょう13ばんち','愛国江南通':'あいこくこうなんどおり',
+      '愛国北園通':'あいこくきたぞのどおり','愛国変電所前':'あいこくへんでんしょまえ','検診センター':'けんしんせんたー',
+      '福祉所(緑ヶ岡)':'ふくししょみどりがおか','ぱーく108前':'ぱーく108まえ','村田公園入口':'むらたこうえんいりぐち',
+      '恵み公園':'めぐみこうえん','公民館':'こうみんかん','東谷寺':'とうこくじ','団地入口':'だんちいりぐち','輸入口':'ゆにゅうぐち',
+      '柏1丁目':'かしわ1ちょうめ','柏5丁目':'かしわ5ちょうめ','床丹':'とこたん','公園':'こうえん'
+    };
+
+    // =========================================================================
+    // 2. ユーティリティ & 状態管理
+    // =========================================================================
+    function toMin(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+    function toHHMM(min) {
+      const m = ((min % 1440) + 1440) % 1440;
+      return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    }
+    function kataToHira(str) {
+      return str.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+    }
+    function getTripObj(entry) {
+      return typeof entry === 'string' ? { t: entry, schoolHolidaySkip: false, shiftAfter: null } : entry;
+    }
+    function getStopTime(pattern, tripObj, stopIdx) {
+      const base = toMin(tripObj.t);
+      const shift = (tripObj.shiftAfter && tripObj.shiftAfter[stopIdx]) ? tripObj.shiftAfter[stopIdx] : 0;
+      return base + pattern.offsets[stopIdx] + shift;
+    }
+
+    const isWeekend = (new Date().getDay() === 0 || new Date().getDay() === 6);
+    const DEFAULT_FAV_STOPS = ['釧路駅前', 'イオン釧路店', 'イオン昭和店'];
+
+    function loadJSON(key, fallback) {
+      try {
+        const v = localStorage.getItem(key);
+        return v ? JSON.parse(v) : fallback;
+      } catch { return fallback; }
+    }
+
+    const state = {
+      activeTab: 'search',
+      selectedMiniFavStop: null,
+      search: {
+        from: '',
+        to: '',
+        mode: 'dep',
+        dayType: isWeekend ? 'holiday' : 'weekday',
+        schoolHoliday: false
+      },
+      stopTab: {
+        selectedStop: '釧路駅前',
+        dayType: isWeekend ? 'holiday' : 'weekday',
+        filterKey: 'ALL'
+      },
+      matrix: {
+        routeId: '2',
+        dir: 'up',
+        dayType: isWeekend ? 'holiday' : 'weekday',
+        via: 'ALL'
+      },
+      favorites: {
+        stops: loadJSON('kb12_fav_stops', DEFAULT_FAV_STOPS),
+        routes: loadJSON('kb12_fav_routes', []),
+        history: loadJSON('kb12_history', [])
+      }
+    };
+
+    function saveStorage() {
+      try {
+        localStorage.setItem('kb12_fav_stops', JSON.stringify(state.favorites.stops));
+        localStorage.setItem('kb12_fav_routes', JSON.stringify(state.favorites.routes));
+        localStorage.setItem('kb12_history', JSON.stringify(state.favorites.history));
+      } catch {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2000);
+    }
+
+    function toggleFavoriteStop(stopName) {
+      if (!stopName || !ALL_STOPS.includes(stopName)) {
+        showToast('バス停を選択してください');
+        return;
+      }
+      const idx = state.favorites.stops.indexOf(stopName);
+      if (idx >= 0) {
+        state.favorites.stops.splice(idx, 1);
+        showToast(`「${stopName}」を解除`);
+      } else {
+        state.favorites.stops.unshift(stopName);
+        showToast(`「${stopName}」を登録`);
+      }
+      saveStorage();
+      syncAllFavoriteUI();
+    }
+
+    function syncAllFavoriteUI() {
+      const updateStar = (btn, val) => {
+        const isFav = !!(val && state.favorites.stops.includes(val));
+        btn.textContent = isFav ? '★' : '☆';
+        btn.classList.toggle('active', isFav);
+      };
+      updateStar(document.getElementById('favFromBtn'), document.getElementById('inputFrom').value.trim());
+      updateStar(document.getElementById('favToBtn'), document.getElementById('inputTo').value.trim());
+      updateStar(document.getElementById('btnFavStop'), state.stopTab.selectedStop);
+
+      renderSearchFavBar();
+      renderStopFavChips();
+      if (state.activeTab === 'info') renderInfoTab();
+    }
+
+    // =========================================================================
+    // 3. 乗換検索エンジン
+    // =========================================================================
+    function searchRoutes(fromStop, toStop, targetMin, mode, dayType, excludeSchoolHoliday) {
+      const results = [];
+
+      // 直通
+      PATTERNS.forEach(pat => {
+        const iFrom = pat.stops.indexOf(fromStop);
+        if (iFrom === -1) return;
+        const iTo = pat.stops.indexOf(toStop, iFrom + 1);
+        if (iTo === -1) return;
+
+        (pat[dayType] || []).forEach(entry => {
+          const trip = getTripObj(entry);
+          if (excludeSchoolHoliday && trip.schoolHolidaySkip) return;
+          const depMin = getStopTime(pat, trip, iFrom);
+          const arrMin = getStopTime(pat, trip, iTo);
+          if (mode === 'dep' && depMin < targetMin) return;
+          if (mode === 'arr' && arrMin > targetMin) return;
+
+          const stops = [];
+          for (let k = iFrom; k <= iTo; k++) stops.push({ name: pat.stops[k], time: getStopTime(pat, trip, k) });
+          results.push({
+            transfers: 0, depMin, arrMin, duration: arrMin - depMin,
+            legs: [{
+              routeId: pat.routeId, via: pat.via, dest: pat.stops[pat.stops.length - 1],
+              schoolHolidaySkip: !!trip.schoolHolidaySkip,
+              from: fromStop, to: toStop, depMin, arrMin, stops
+            }]
+          });
+        });
+      });
+
+      // 1回乗換
+      const firstLegs = [];
+      PATTERNS.forEach(pat1 => {
+        const iFrom = pat1.stops.indexOf(fromStop);
+        if (iFrom === -1) return;
+        (pat1[dayType] || []).forEach(entry1 => {
+          const trip1 = getTripObj(entry1);
+          if (excludeSchoolHoliday && trip1.schoolHolidaySkip) return;
+          const dep1 = getStopTime(pat1, trip1, iFrom);
+          if (mode === 'dep' && (dep1 < targetMin || dep1 > targetMin + 120)) return;
+          if (mode === 'arr' && dep1 > targetMin) return;
+          firstLegs.push({ pat1, trip1, iFrom, dep1 });
+        });
+      });
+
+      const secondPatterns = PATTERNS.map(pat2 => ({ pat2, iTo: pat2.stops.indexOf(toStop) })).filter(x => x.iTo > 0);
+      const seenTransfer = new Set();
+
+      firstLegs.forEach(({ pat1, trip1, iFrom, dep1 }) => {
+        for (let iHub1 = iFrom + 1; iHub1 < pat1.stops.length; iHub1++) {
+          const hubStop = pat1.stops[iHub1];
+          if (hubStop === fromStop || hubStop === toStop) continue;
+          const arr1 = getStopTime(pat1, trip1, iHub1);
+
+          secondPatterns.forEach(({ pat2, iTo }) => {
+            if (pat2.routeId === pat1.routeId && pat2.dir === pat1.dir) return;
+            const iHub2 = pat2.stops.indexOf(hubStop);
+            if (iHub2 === -1 || iHub2 >= iTo) return;
+
+            const trips2 = pat2[dayType] || [];
+            for (let tIdx = 0; tIdx < trips2.length; tIdx++) {
+              const trip2 = getTripObj(trips2[tIdx]);
+              if (excludeSchoolHoliday && trip2.schoolHolidaySkip) return;
+              const dep2 = getStopTime(pat2, trip2, iHub2);
+              const waitMin = dep2 - arr1;
+              if (waitMin < 3 || waitMin > 45) continue;
+
+              const arr2 = getStopTime(pat2, trip2, iTo);
+              if (mode === 'arr' && arr2 > targetMin) continue;
+
+              const key = `${pat1.routeId}-${dep1}-${pat2.routeId}-${arr2}`;
+              if (seenTransfer.has(key)) continue;
+              seenTransfer.add(key);
+
+              const stops1 = [];
+              for (let k = iFrom; k <= iHub1; k++) stops1.push({ name: pat1.stops[k], time: getStopTime(pat1, trip1, k) });
+              const stops2 = [];
+              for (let k = iHub2; k <= iTo; k++) stops2.push({ name: pat2.stops[k], time: getStopTime(pat2, trip2, k) });
+
+              results.push({
+                transfers: 1, depMin: dep1, arrMin: arr2, duration: arr2 - dep1, waitMin, hubStop,
+                legs: [
+                  {
+                    routeId: pat1.routeId, via: pat1.via, dest: pat1.stops[pat1.stops.length - 1],
+                    schoolHolidaySkip: !!trip1.schoolHolidaySkip,
+                    from: fromStop, to: hubStop, depMin: dep1, arrMin: arr1, stops: stops1
+                  },
+                  {
+                    routeId: pat2.routeId, via: pat2.via, dest: pat2.stops[pat2.stops.length - 1],
+                    schoolHolidaySkip: !!trip2.schoolHolidaySkip,
+                    from: hubStop, to: toStop, depMin: dep2, arrMin: arr2, stops: stops2
+                  }
+                ]
+              });
+              break;
+            }
+          });
+        }
+      });
+
+      if (mode === 'dep') {
+        results.sort((a, b) => a.arrMin - b.arrMin || a.transfers - b.transfers || a.duration - b.duration);
+      } else {
+        results.sort((a, b) => b.depMin - a.depMin || a.transfers - b.transfers || a.duration - b.duration);
+      }
+
+      const unique = [];
+      for (const r of results) {
+        if (unique.length >= 8) break;
+        if (!unique.some(u => u.depMin === r.depMin && u.arrMin === r.arrMin && u.transfers <= r.transfers)) {
+          unique.push(r);
+        }
+      }
+      return unique;
+    }
+
+    // =========================================================================
+    // 4. インクリメンタルサーチ
+    // =========================================================================
+    function filterStops(query) {
+      const qRaw = query.trim().toLowerCase();
+      if (!qRaw) {
+        const prio = Array.from(new Set([...state.favorites.stops, '釧路駅前','イオン釧路店','イオン昭和店','市立病院','孝仁会記念病院','白樺台','東高校','美原']));
+        return prio.filter(s => ALL_STOPS.includes(s)).slice(0, 15);
+      }
+      const qHira = kataToHira(qRaw);
+      return ALL_STOPS.filter(s => {
+        const reading = STOP_READINGS[s] || '';
+        return s.toLowerCase().includes(qRaw) || kataToHira(s.toLowerCase()).includes(qHira) || reading.includes(qHira);
+      }).slice(0, 20);
+    }
+
+    function setupAutocomplete(inputEl, clearEl, suggestEl, onSelect) {
+      const renderList = () => {
+        const list = filterStops(inputEl.value);
+        if (list.length === 0) {
+          suggestEl.innerHTML = `<div style="padding:6px;text-align:center;color:#64748B;">該当なし</div>`;
+        } else {
+          suggestEl.innerHTML = list.map(s => {
+            const isFav = state.favorites.stops.includes(s);
+            return `
+              <button type="button" class="suggest-item" data-stop="${s}">
+                <span class="truncate">${isFav ? '★' : ''}${s}</span>
+                <span class="suggest-reading">${(STOP_READINGS[s] || '').slice(0, 8)}</span>
+              </button>
+            `;
+          }).join('');
+          suggestEl.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const val = btn.dataset.stop;
+              inputEl.value = val;
+              if (clearEl) clearEl.classList.remove('hidden');
+              suggestEl.classList.add('hidden');
+              onSelect(val);
+            });
+          });
+        }
+        suggestEl.classList.remove('hidden');
+      };
+
+      inputEl.addEventListener('focus', renderList);
+      inputEl.addEventListener('input', () => {
+        if (clearEl) clearEl.classList.toggle('hidden', !inputEl.value);
+        renderList();
+        syncAllFavoriteUI();
+      });
+      if (clearEl) {
+        clearEl.addEventListener('click', () => {
+          inputEl.value = '';
+          clearEl.classList.add('hidden');
+          onSelect('');
+          syncAllFavoriteUI();
+          inputEl.focus();
+        });
+      }
+      document.addEventListener('click', (e) => {
+        if (!inputEl.contains(e.target) && !suggestEl.contains(e.target)) {
+          suggestEl.classList.add('hidden');
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. 乗換検索タブ UI
+    // =========================================================================
+    function shiftTimeAndSearch(deltaMin) {
+      const timeEl = document.getElementById('inputTime');
+      const curVal = timeEl.value || toHHMM(new Date().getHours() * 60 + new Date().getMinutes());
+      let nextMin = Math.max(0, Math.min(1439, toMin(curVal) + deltaMin));
+      timeEl.value = toHHMM(nextMin);
+
+      const from = document.getElementById('inputFrom').value.trim();
+      const to = document.getElementById('inputTo').value.trim();
+      if (from && to && ALL_STOPS.includes(from) && ALL_STOPS.includes(to) && from !== to) {
+        executeSearch(nextMin);
+      }
+    }
+
+    function renderSearchFavBar() {
+      const bar = document.getElementById('searchFavBar');
+      if (state.favorites.stops.length === 0) {
+        bar.innerHTML = `<span style="font-size:16px;color:#64748B;padding:2px;">★ボタンでお気に入り追加</span>`;
+        document.getElementById('favMiniAction').classList.add('hidden');
+        return;
+      }
+      bar.innerHTML = state.favorites.stops.map(s => `
+        <button type="button" data-favbar="${s}" class="fav-chip ${state.selectedMiniFavStop === s ? 'active' : ''}">★${s}</button>
+      `).join('');
+      bar.querySelectorAll('[data-favbar]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const stop = btn.dataset.favbar;
+          if (state.selectedMiniFavStop === stop) {
+            state.selectedMiniFavStop = null;
+            document.getElementById('favMiniAction').classList.add('hidden');
+          } else {
+            state.selectedMiniFavStop = stop;
+            document.getElementById('favMiniLabel').textContent = stop;
+            document.getElementById('favMiniAction').classList.remove('hidden');
+          }
+          renderSearchFavBar();
+        });
+      });
+    }
+
+    function executeSearch(customMin = null) {
+      const from = document.getElementById('inputFrom').value.trim();
+      const to = document.getElementById('inputTo').value.trim();
+      if (!from || !to) { showToast('出発と到着を入力してください'); return; }
+      if (from === to) { showToast('異なるバス停を指定してください'); return; }
+      if (!ALL_STOPS.includes(from) || !ALL_STOPS.includes(to)) { showToast('候補から選択してください'); return; }
+
+      state.search.from = from;
+      state.search.to = to;
+      const timeVal = document.getElementById('inputTime').value || toHHMM(new Date().getHours() * 60 + new Date().getMinutes());
+      const targetMin = customMin !== null ? customMin : toMin(timeVal);
+
+      const histKey = `${from}→${to}`;
+      state.favorites.history = [{ from, to }, ...state.favorites.history.filter(h => `${h.from}→${h.to}` !== histKey)].slice(0, 10);
+      saveStorage();
+
+      const results = searchRoutes(from, to, targetMin, state.search.mode, state.search.dayType, state.search.schoolHoliday);
+      renderSearchResults(results, from, to, targetMin);
+    }
+
+    function renderSearchResults(results, from, to, targetMin) {
+      const container = document.getElementById('searchResultsContainer');
+      const isFav = state.favorites.routes.some(r => r.from === from && r.to === to);
+
+      const headerHtml = `
+        <div class="card">
+          <div class="res-header">
+            <div style="min-width:0;flex:1;">
+              <div class="truncate" style="font-size:18px;font-weight:700;">${from}→${to}</div>
+              <div style="font-size:15px;color:var(--muted);">${state.search.dayType === 'weekday' ? '平日' : '土休日'} ${toHHMM(targetMin)}${state.search.mode === 'dep' ? '発' : '着'}</div>
+            </div>
+            <button id="btnToggleFavRoute" type="button" class="mini-btn" style="border:1px solid var(--border);background:${isFav ? 'var(--amber-bg)' : '#F8FAFC'};color:${isFav ? '#B45309' : 'var(--text)'};">
+              ${isFav ? '★保存済' : '☆保存'}
+            </button>
+          </div>
+          <div class="res-shift-row">
+            <button id="resMinus10" type="button" class="btn-shift">◀ 10分前</button>
+            <button id="resPlus10" type="button" class="btn-shift">10分後 ▶</button>
+          </div>
+        </div>
+      `;
+
+      if (results.length === 0) {
+        container.innerHTML = headerHtml + `
+          <div class="card" style="text-align:center;padding:8px 4px;">
+            <div style="font-size:19px;font-weight:700;">該当便がありません</div>
+            <button id="btnFirstBus" type="button" class="btn-primary" style="margin-top:4px;">06:00〜で再検索</button>
+          </div>
+        `;
+        document.getElementById('btnFirstBus')?.addEventListener('click', () => {
+          document.getElementById('inputTime').value = '06:00';
+          state.search.mode = 'dep';
+          updateSearchModeUI();
+          executeSearch(360);
+        });
+      } else {
+        const cardsHtml = results.map((res, idx) => {
+          const legsHtml = res.legs.map((leg, lIdx) => {
+            const rMeta = ROUTE_MAP[leg.routeId];
+            const accId = `acc-${idx}-${lIdx}`;
+            return `
+              <div>
+                <div class="leg-box">
+                  <span class="route-code" style="background:${rMeta.color}">${rMeta.code}</span>
+                  <div class="leg-body">
+                    <div class="leg-title">
+                      <span>${rMeta.name}</span>
+                      <span class="pill pill-gray">${leg.dest}行</span>
+                      ${leg.schoolHolidaySkip ? '<span class="pill pill-warn">▲学休運休</span>' : ''}
+                    </div>
+                    <div class="leg-times">${toHHMM(leg.depMin)} ${leg.from} → ${toHHMM(leg.arrMin)} ${leg.to}</div>
+                    <button type="button" class="acc-btn" data-acc="${accId}">▼ 途中停車（${leg.stops.length}停留所）</button>
+                    <div id="${accId}" class="acc-list hidden">
+                      ${leg.stops.map(st => `
+                        <div class="acc-row">
+                          <span style="font-weight:700;color:var(--primary);">${toHHMM(st.time)}</span>
+                          <span>${st.name}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+                ${lIdx === 0 && res.transfers === 1 ? `
+                  <div class="transfer-bar">
+                    <span>乗換：${res.hubStop}</span>
+                    <span>待${res.waitMin}分</span>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="card">
+              <div class="res-time-head">
+                <div class="res-big-time">${toHHMM(res.depMin)}→${toHHMM(res.arrMin)}</div>
+                <div class="res-meta-badges">
+                  <span class="pill pill-gray">${res.duration}分</span>
+                  <span class="pill ${res.transfers === 0 ? 'pill-direct' : 'pill-transfer'}">${res.transfers === 0 ? '直通' : '乗換1'}</span>
+                </div>
+              </div>
+              ${legsHtml}
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = headerHtml + cardsHtml;
+        container.querySelectorAll('[data-acc]').forEach(btn => {
+          btn.addEventListener('click', () => document.getElementById(btn.dataset.acc).classList.toggle('hidden'));
+        });
+      }
+
+      document.getElementById('resMinus10')?.addEventListener('click', () => shiftTimeAndSearch(-10));
+      document.getElementById('resPlus10')?.addEventListener('click', () => shiftTimeAndSearch(10));
+      document.getElementById('btnToggleFavRoute')?.addEventListener('click', () => {
+        const idx = state.favorites.routes.findIndex(r => r.from === from && r.to === to);
+        if (idx >= 0) {
+          state.favorites.routes.splice(idx, 1);
+          showToast('ルートを削除');
+        } else {
+          state.favorites.routes.unshift({ from, to });
+          showToast('ルートを保存');
+        }
+        saveStorage();
+        renderSearchResults(results, from, to, targetMin);
+      });
+    }
+
+    // =========================================================================
+    // 6. 時刻表タブ UI
+    // =========================================================================
+    function renderStopFavChips() {
+      const el = document.getElementById('stopFavChips');
+      if (state.favorites.stops.length === 0) {
+        el.innerHTML = `<span style="font-size:16px;color:#64748B;">お気に入りなし</span>`;
+        return;
+      }
+      el.innerHTML = state.favorites.stops.map(s => `
+        <button type="button" data-stopfav="${s}" class="fav-chip ${state.stopTab.selectedStop === s ? 'active' : ''}">${s}</button>
+      `).join('');
+      el.querySelectorAll('[data-stopfav]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.stopTab.selectedStop = b.dataset.stopfav;
+          state.stopTab.filterKey = 'ALL';
+          document.getElementById('inputStopSearch').value = b.dataset.stopfav;
+          document.getElementById('clearStopSearch').classList.remove('hidden');
+          renderStopTimetable();
+        });
+      });
+    }
+
+    function renderStopTimetable() {
+      const stop = state.stopTab.selectedStop;
+      const dayType = state.stopTab.dayType;
+      const container = document.getElementById('stopTimetableContent');
+      syncAllFavoriteUI();
+
+      if (!stop || !ALL_STOPS.includes(stop)) {
+        container.innerHTML = `<div class="card" style="text-align:center;padding:8px;">バス停を選択してください</div>`;
+        return;
+      }
+
+      const departures = [];
+      const filterOptions = new Map();
+      PATTERNS.forEach(pat => {
+        const idx = pat.stops.indexOf(stop);
+        if (idx === -1 || idx === pat.stops.length - 1) return;
+        const dest = pat.stops[pat.stops.length - 1];
+        const fKey = `${pat.routeId}-${pat.dir}-${dest}`;
+        if (!filterOptions.has(fKey)) filterOptions.set(fKey, { key: fKey, label: `(${pat.routeId})${dest}行` });
+        (pat[dayType] || []).forEach(entry => {
+          const trip = getTripObj(entry);
+          departures.push({
+            min: getStopTime(pat, trip, idx),
+            routeId: pat.routeId, dest, fKey,
+            schoolHolidaySkip: !!trip.schoolHolidaySkip
+          });
+        });
+      });
+
+      departures.sort((a, b) => a.min - b.min);
+      const filtered = state.stopTab.filterKey === 'ALL' ? departures : departures.filter(d => d.fKey === state.stopTab.filterKey);
+
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const nextBus = filtered.find(d => d.min >= nowMin);
+
+      const nextCardHtml = nextBus ? `
+        <div class="next-bus-card">
+          <div style="min-width:0;">
+            <div class="truncate" style="font-size:15px;opacity:0.9;">${stop} 次のバス</div>
+            <div class="truncate" style="font-size:19px;font-weight:700;">(${nextBus.routeId}) ${nextBus.dest}行</div>
+          </div>
+          <div style="flex-shrink:0;">
+            <div class="next-bus-time">${toHHMM(nextBus.min)}</div>
+            <div style="font-size:16px;font-weight:700;color:#A7F3D0;text-align:right;">あと${nextBus.min - nowMin}分</div>
+          </div>
+        </div>
+      ` : `<div class="card" style="background:#334155;color:#fff;text-align:center;padding:6px;font-weight:700;">本日の運行は終了しました</div>`;
+
+      const chipsHtml = `
+        <div class="fav-bar-scroll no-scrollbar">
+          <button type="button" data-fkey="ALL" class="fav-chip ${state.stopTab.filterKey === 'ALL' ? 'active' : ''}">全(${departures.length})</button>
+          ${Array.from(filterOptions.values()).map(opt => `
+            <button type="button" data-fkey="${opt.key}" class="fav-chip ${state.stopTab.filterKey === opt.key ? 'active' : ''}">${opt.label}</button>
+          `).join('')}
+        </div>
+      `;
+
+      const hours = [];
+      for (let h = 6; h <= 21; h++) {
+        const items = filtered.filter(d => Math.floor(d.min / 60) === h);
+        if (items.length === 0) continue;
+        hours.push(`
+          <div class="tt-hour-row">
+            <div class="tt-hour-label">${h}</div>
+            <div class="tt-hour-cells">
+              ${items.map(it => {
+                const rMeta = ROUTE_MAP[it.routeId];
+                const mm = String(it.min % 60).padStart(2, '0');
+                return `
+                  <div class="tt-cell ${it.min < nowMin ? 'past' : ''}">
+                    <div class="tt-min">
+                      <span class="tt-dot" style="background:${rMeta.color}"></span>
+                      <span>${mm}</span>
+                      ${it.schoolHolidaySkip ? '<span style="font-size:13px;color:#D97706;">▲</span>' : ''}
+                    </div>
+                    <div class="tt-sub">(${it.routeId})${it.dest.slice(0, 3)}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `);
+      }
+
+      container.innerHTML = nextCardHtml + chipsHtml + `
+        <div class="card" style="padding:0;overflow:hidden;">
+          ${hours.length ? hours.join('') : '<div style="padding:8px;text-align:center;color:#64748B;">該当便なし</div>'}
+        </div>
+      `;
+
+      container.querySelectorAll('[data-fkey]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.stopTab.filterKey = btn.dataset.fkey;
+          renderStopTimetable();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. 路線・全表タブ UI
+    // =========================================================================
+    function initMatrixSelect() {
+      const sel = document.getElementById('matrixRouteSelect');
+      sel.innerHTML = ROUTES_META.map(r => `<option value="${r.id}">(${r.code}) ${r.name}</option>`).join('');
+      sel.value = state.matrix.routeId;
+      sel.addEventListener('change', () => {
+        state.matrix.routeId = sel.value;
+        const dirs = Array.from(new Set(PATTERNS.filter(p => p.routeId === sel.value).map(p => p.dir)));
+        state.matrix.dir = dirs[0] || 'up';
+        state.matrix.via = 'ALL';
+        renderRouteMatrix();
+      });
+    }
+
+    function renderRouteMatrix() {
+      const rMeta = ROUTE_MAP[state.matrix.routeId];
+      document.getElementById('matrixRouteBadge').textContent = rMeta.code;
+      document.getElementById('matrixRouteBadge').style.background = rMeta.color;
+      document.getElementById('matrixRouteTitle').textContent = rMeta.name;
+
+      const dirs = Array.from(new Set(PATTERNS.filter(p => p.routeId === rMeta.id).map(p => p.dir)));
+      if (!dirs.includes(state.matrix.dir)) state.matrix.dir = dirs[0];
+
+      const dirEl = document.getElementById('matrixDirToggle');
+      dirEl.innerHTML = dirs.map(d => {
+        const pat = PATTERNS.find(p => p.routeId === rMeta.id && p.dir === d);
+        return `<button type="button" data-mdir="${d}" class="day-btn ${state.matrix.dir === d ? 'active' : ''}">${pat.dirLabel}</button>`;
+      }).join('');
+      dirEl.querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          state.matrix.dir = b.dataset.mdir;
+          state.matrix.via = 'ALL';
+          renderRouteMatrix();
+        });
+      });
+
+      document.getElementById('matrixDayWeekday').classList.toggle('active', state.matrix.dayType === 'weekday');
+      document.getElementById('matrixDayHoliday').classList.toggle('active', state.matrix.dayType === 'holiday');
+
+      const matchingPats = PATTERNS.filter(p => p.routeId === rMeta.id && p.dir === state.matrix.dir);
+      const viaEl = document.getElementById('matrixViaFilter');
+      if (matchingPats.length > 1) {
+        viaEl.classList.remove('hidden');
+        viaEl.innerHTML = `
+          <button type="button" data-mvia="ALL" class="fav-chip ${state.matrix.via === 'ALL' ? 'active' : ''}">全系統</button>
+          ${matchingPats.map(p => `<button type="button" data-mvia="${p.via}" class="fav-chip ${state.matrix.via === p.via ? 'active' : ''}">${p.via}</button>`).join('')}
+        `;
+        viaEl.querySelectorAll('button').forEach(b => {
+          b.addEventListener('click', () => { state.matrix.via = b.dataset.mvia; renderRouteMatrix(); });
+        });
+      } else {
+        viaEl.classList.add('hidden');
+      }
+
+      const activePats = state.matrix.via === 'ALL' ? matchingPats : matchingPats.filter(p => p.via === state.matrix.via);
+      const mergedStops = [];
+      activePats.forEach(p => p.stops.forEach(s => { if (!mergedStops.includes(s)) mergedStops.push(s); }));
+
+      const allTrips = [];
+      activePats.forEach(pat => {
+        (pat[state.matrix.dayType] || []).forEach(entry => {
+          const trip = getTripObj(entry);
+          const timesByStop = {};
+          pat.stops.forEach((s, idx) => { timesByStop[s] = toHHMM(getStopTime(pat, trip, idx)); });
+          allTrips.push({ startMin: toMin(trip.t), schoolHolidaySkip: !!trip.schoolHolidaySkip, timesByStop });
+        });
+      });
+      allTrips.sort((a, b) => a.startMin - b.startMin);
+
+      document.getElementById('matrixTripCount').textContent = `全${allTrips.length}便`;
+      const tableEl = document.getElementById('matrixTable');
+      if (allTrips.length === 0) {
+        tableEl.innerHTML = `<tr><td style="padding:12px;text-align:center;color:#64748B;">運行なし</td></tr>`;
+        return;
+      }
+
+      tableEl.innerHTML = `
+        <thead>
+          <tr>
+            <th>停留所</th>
+            ${allTrips.map((tr, i) => `<th>${i + 1}便${tr.schoolHolidaySkip ? '▲' : ''}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${mergedStops.map(stopName => `
+            <tr>
+              <td>${stopName}</td>
+              ${allTrips.map(tr => `<td style="color:${tr.timesByStop[stopName] ? 'var(--text)' : '#CBD5E1'}">${tr.timesByStop[stopName] || '∥'}</td>`).join('')}
+            </tr>
+          `).join('')}
+        </tbody>
+      `;
+    }
+
+    // =========================================================================
+    // 8. お気に入りタブ UI
+    // =========================================================================
+    function renderInfoTab() {
+      const stopsEl = document.getElementById('favStopsManageList');
+      const routesEl = document.getElementById('favRoutesList');
+      const histEl = document.getElementById('historyList');
+
+      stopsEl.innerHTML = state.favorites.stops.length === 0
+        ? `<div style="font-size:16px;color:#64748B;">登録なし</div>`
+        : state.favorites.stops.map(s => `
+          <div class="manage-row">
+            <span class="truncate" style="font-size:18px;font-weight:700;flex:1;">★${s}</span>
+            <div style="display:flex;gap:2px;flex-shrink:0;">
+              <button type="button" data-fstop-tt="${s}" class="mini-btn" style="background:var(--primary-light);color:var(--primary);">時刻表</button>
+              <button type="button" data-fstop-from="${s}" class="mini-btn" style="background:var(--teal-light);color:var(--teal-dark);">出発</button>
+              <button type="button" data-fstop-del="${s}" class="mini-btn" style="color:#DC2626;">✕</button>
+            </div>
+          </div>
+        `).join('');
+
+      stopsEl.querySelectorAll('[data-fstop-tt]').forEach(b => b.addEventListener('click', () => {
+        state.stopTab.selectedStop = b.dataset.fstopTt;
+        state.stopTab.filterKey = 'ALL';
+        document.getElementById('inputStopSearch').value = b.dataset.fstopTt;
+        document.getElementById('clearStopSearch').classList.remove('hidden');
+        switchTab('stop');
+      }));
+      stopsEl.querySelectorAll('[data-fstop-from]').forEach(b => b.addEventListener('click', () => {
+        document.getElementById('inputFrom').value = b.dataset.fstopFrom;
+        document.getElementById('clearFrom').classList.remove('hidden');
+        state.search.from = b.dataset.fstopFrom;
+        syncAllFavoriteUI();
+        switchTab('search');
+      }));
+      stopsEl.querySelectorAll('[data-fstop-del]').forEach(b => b.addEventListener('click', () => toggleFavoriteStop(b.dataset.fstopDel)));
+
+      routesEl.innerHTML = state.favorites.routes.length === 0
+        ? `<div style="font-size:16px;color:#64748B;">保存ルートなし</div>`
+        : state.favorites.routes.map((r, i) => `
+          <div class="manage-row">
+            <button type="button" data-run-route="${i}" class="truncate" style="flex:1;text-align:left;font-size:18px;font-weight:700;padding:2px 0;">${r.from}→${r.to}</button>
+            <button type="button" data-del-route="${i}" class="mini-btn" style="color:#DC2626;">✕</button>
+          </div>
+        `).join('');
+      routesEl.querySelectorAll('[data-run-route]').forEach(b => b.addEventListener('click', () => {
+        const r = state.favorites.routes[b.dataset.runRoute];
+        jumpToSearch(r.from, r.to);
+      }));
+      routesEl.querySelectorAll('[data-del-route]').forEach(b => b.addEventListener('click', () => {
+        state.favorites.routes.splice(b.dataset.delRoute, 1);
+        saveStorage();
+        renderInfoTab();
+      }));
+
+      histEl.innerHTML = state.favorites.history.length === 0
+        ? `<div style="font-size:16px;color:#64748B;">履歴なし</div>`
+        : state.favorites.history.map((h, i) => `
+          <button type="button" data-hist="${i}" class="manage-row" style="width:100%;font-size:18px;font-weight:700;">
+            <span class="truncate">${h.from}→${h.to}</span>
+            <span style="color:var(--primary);flex-shrink:0;">再検索</span>
+          </button>
+        `).join('');
+      histEl.querySelectorAll('[data-hist]').forEach(b => b.addEventListener('click', () => {
+        const h = state.favorites.history[b.dataset.hist];
+        jumpToSearch(h.from, h.to);
+      }));
+    }
+
+    function jumpToSearch(from, to) {
+      document.getElementById('inputFrom').value = from;
+      document.getElementById('inputTo').value = to;
+      document.getElementById('clearFrom').classList.remove('hidden');
+      document.getElementById('clearTo').classList.remove('hidden');
+      syncAllFavoriteUI();
+      switchTab('search');
+      executeSearch();
+    }
+
+    // =========================================================================
+    // 9. タブ切替 & 初期化
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
+      if (tabName === 'stop') renderStopTimetable();
+      if (tabName === 'routes') renderRouteMatrix();
+      if (tabName === 'info') renderInfoTab();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function updateSearchModeUI() {
+      document.getElementById('modeDep').classList.toggle('active', state.search.mode === 'dep');
+      document.getElementById('modeArr').classList.toggle('active', state.search.mode === 'arr');
+    }
+
+    function updateDayUI() {
+      document.getElementById('dayWeekday').classList.toggle('active', state.search.dayType === 'weekday');
+      document.getElementById('dayHoliday').classList.toggle('active', state.search.dayType === 'holiday');
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const days = ['日','月','火','水','木','金','土'];
+      document.getElementById('clockText').textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}(${days[now.getDay()]})`;
+    }
+
+    function init() {
+      updateClock();
+      setInterval(updateClock, 15000);
+
+      const setNowTime = () => {
+        const now = new Date();
+        document.getElementById('inputTime').value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      };
+      setNowTime();
+      updateDayUI();
+      initMatrixSelect();
+
+      setupAutocomplete(document.getElementById('inputFrom'), document.getElementById('clearFrom'), document.getElementById('suggestFrom'), (v) => { state.search.from = v; syncAllFavoriteUI(); });
+      setupAutocomplete(document.getElementById('inputTo'), document.getElementById('clearTo'), document.getElementById('suggestTo'), (v) => { state.search.to = v; syncAllFavoriteUI(); });
+      setupAutocomplete(document.getElementById('inputStopSearch'), document.getElementById('clearStopSearch'), document.getElementById('suggestStop'), (v) => {
+        state.stopTab.selectedStop = v;
+        state.stopTab.filterKey = 'ALL';
+        renderStopTimetable();
+      });
+      setupAutocomplete(document.getElementById('inputAddFavStop'), null, document.getElementById('suggestAddFavStop'), (v) => {
+        if (v && !state.favorites.stops.includes(v)) toggleFavoriteStop(v);
+        else if (v) showToast('登録済みです');
+        document.getElementById('inputAddFavStop').value = '';
+      });
+
+      document.getElementById('inputStopSearch').value = state.stopTab.selectedStop;
+      document.getElementById('clearStopSearch').classList.remove('hidden');
+      syncAllFavoriteUI();
+
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      document.getElementById('favFromBtn').addEventListener('click', () => toggleFavoriteStop(document.getElementById('inputFrom').value.trim()));
+      document.getElementById('favToBtn').addEventListener('click', () => toggleFavoriteStop(document.getElementById('inputTo').value.trim()));
+      document.getElementById('btnSwap').addEventListener('click', () => {
+        const f = document.getElementById('inputFrom'), t = document.getElementById('inputTo');
+        [f.value, t.value] = [t.value, f.value];
+        [state.search.from, state.search.to] = [f.value, t.value];
+        document.getElementById('clearFrom').classList.toggle('hidden', !f.value);
+        document.getElementById('clearTo').classList.toggle('hidden', !t.value);
+        syncAllFavoriteUI();
+      });
+
+      document.getElementById('miniSetFrom').addEventListener('click', () => {
+        if (!state.selectedMiniFavStop) return;
+        document.getElementById('inputFrom').value = state.selectedMiniFavStop;
+        document.getElementById('clearFrom').classList.remove('hidden');
+        state.search.from = state.selectedMiniFavStop;
+        state.selectedMiniFavStop = null;
+        document.getElementById('favMiniAction').classList.add('hidden');
+        syncAllFavoriteUI();
+      });
+      document.getElementById('miniSetTo').addEventListener('click', () => {
+        if (!state.selectedMiniFavStop) return;
+        document.getElementById('inputTo').value = state.selectedMiniFavStop;
+        document.getElementById('clearTo').classList.remove('hidden');
+        state.search.to = state.selectedMiniFavStop;
+        state.selectedMiniFavStop = null;
+        document.getElementById('favMiniAction').classList.add('hidden');
+        syncAllFavoriteUI();
+      });
+      document.getElementById('miniViewStop').addEventListener('click', () => {
+        if (!state.selectedMiniFavStop) return;
+        state.stopTab.selectedStop = state.selectedMiniFavStop;
+        state.stopTab.filterKey = 'ALL';
+        document.getElementById('inputStopSearch').value = state.selectedMiniFavStop;
+        document.getElementById('clearStopSearch').classList.remove('hidden');
+        state.selectedMiniFavStop = null;
+        document.getElementById('favMiniAction').classList.add('hidden');
+        switchTab('stop');
+      });
+      document.getElementById('miniClose').addEventListener('click', () => {
+        state.selectedMiniFavStop = null;
+        document.getElementById('favMiniAction').classList.add('hidden');
+        renderSearchFavBar();
+      });
+
+      document.getElementById('btnMinus10').addEventListener('click', () => shiftTimeAndSearch(-10));
+      document.getElementById('btnPlus10').addEventListener('click', () => shiftTimeAndSearch(10));
+      document.getElementById('btnNowTime').addEventListener('click', () => {
+        setNowTime();
+        const f = document.getElementById('inputFrom').value.trim(), t = document.getElementById('inputTo').value.trim();
+        if (f && t && ALL_STOPS.includes(f) && ALL_STOPS.includes(t) && f !== t) executeSearch();
+      });
+
+      document.getElementById('modeDep').addEventListener('click', () => { state.search.mode = 'dep'; updateSearchModeUI(); });
+      document.getElementById('modeArr').addEventListener('click', () => { state.search.mode = 'arr'; updateSearchModeUI(); });
+      document.getElementById('toggleSchoolHoliday').addEventListener('change', (e) => {
+        state.search.schoolHoliday = e.target.checked;
+        document.getElementById('schoolToggleLabel').classList.toggle('checked', e.target.checked);
+      });
+      document.getElementById('dayWeekday').addEventListener('click', () => { state.search.dayType = 'weekday'; updateDayUI(); });
+      document.getElementById('dayHoliday').addEventListener('click', () => { state.search.dayType = 'holiday'; updateDayUI(); });
+      document.getElementById('btnSearch').addEventListener('click', () => executeSearch());
+
+      document.getElementById('btnFavStop').addEventListener('click', () => toggleFavoriteStop(state.stopTab.selectedStop));
+      document.getElementById('stopDayWeekday').addEventListener('click', () => {
+        state.stopTab.dayType = 'weekday';
+        document.getElementById('stopDayWeekday').classList.add('active');
+        document.getElementById('stopDayHoliday').classList.remove('active');
+        renderStopTimetable();
+      });
+      document.getElementById('stopDayHoliday').addEventListener('click', () => {
+        state.stopTab.dayType = 'holiday';
+        document.getElementById('stopDayHoliday').classList.add('active');
+        document.getElementById('stopDayWeekday').classList.remove('active');
+        renderStopTimetable();
+      });
+
+      document.getElementById('matrixDayWeekday').addEventListener('click', () => { state.matrix.dayType = 'weekday'; renderRouteMatrix(); });
+      document.getElementById('matrixDayHoliday').addEventListener('click', () => { state.matrix.dayType = 'holiday'; renderRouteMatrix(); });
+
+      document.getElementById('btnClearHistory').addEventListener('click', () => {
+        state.favorites.history = [];
+        saveStorage();
+        renderInfoTab();
+        showToast('履歴をクリア');
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
